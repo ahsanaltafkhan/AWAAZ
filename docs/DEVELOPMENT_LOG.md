@@ -41,3 +41,12 @@ Newest entries at the bottom. Each entry: date, phase, what was done, decisions,
 * Customers module (model/service/routes) added early to exercise isolation over real routes; data model has no `balanceDue` (dues are computed from invoices) — diagram to be updated in Phase 9.
 * Tests: 52/52 passing (unit 24, API 28) incl. 7 tenant-isolation checks. Manual smoke test against the running server: OTP printed to console masked, login, `/me`. Evidence in `docs/report/test_evidence/`.
 * Report: sections 4.1, 5.1–5.3 and 6.5 written from the implemented code; test table read from JUnit XML. Fixed a report build fault (a `code()` block array was nested; the body is now flattened). 20 pages.
+
+## 2026-12-16 — Phase 4: business features
+* Modules: suppliers, products + inventory transactions, invoices, payments, purchases, expenses, reminders, reports, dashboard. Logic in services (plain inputs) so the voice executor (Phase 5) reuses it.
+* Rules: whole-rupee integers; per-business atomic invoice counter (INV-000001); invoice + stock + counter in one MongoDB transaction (verified rollback); conditional `$inc` prevents overselling; payments allocated FIFO with OVERPAYMENT/NO_DUES refusals; discount on "last bill" capped by balance; unknown price → 422 PRICE_REQUIRED (voice layer will ask); reminders only when something is due, simulated in-app.
+* Reports: daily sales, pending dues ($facet for top list + total), best customers (today/week/month/all), inventory (low stock, stock value), daily summary, dashboard summary. Days are Pakistan days (UTC+5).
+* Domain events published through a pluggable publisher (in-memory now; Kafka in Phase 6; best-effort so REST keeps working without a broker).
+* Invoice list is one aggregation with a tenant-matched `$lookup`; a test captures DB commands and asserts exactly `invoices.aggregate` (no N+1).
+* Index review: `{tenantId,status,balance}` replaced by `{tenantId,balance}` (dues query has no status) and `{tenantId,status,date}`. `scripts/explain.ts` seeds 20,000 invoices/20 tenants and compares COLLSCAN vs index for 6 queries → `performance_evidence/explain.{json,md}`.
+* Tests: 88/88 (added catalogue 9, sales 24, isolation checks 8–10). Report: 4.6, 4.7 and 6.2 written; 24 pages.

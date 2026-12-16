@@ -20,9 +20,9 @@ A row is "Done" only when the code, a passing test and the screenshot/evidence a
 | T1-7 | Never execute model output directly; catalogue + schema + confirm; honest "cannot do yet" + log | api actions/executor | Designed | – | – | 3.2 |
 | T1-8 | Failure cases: unclear audio, low confidence, unsupported, missing details → ask | api voice | Designed | – | – | 3.2 |
 | T1-9 | Evaluation: ≥ 10 recorded commands per language, ≥ 3 novel; per-language table + failure discussion | ai eval | Not started | – | – | 3.5 |
-| T2-1 | Every catalogue action end to end, stored in MongoDB | api modules | Designed | – | – | 4 |
+| T2-1 | Every catalogue action end to end, stored in MongoDB | api modules | Business services + REST done for all planned actions; voice path (catalogue → executor) Ph 5 | Pass — catalogue.test.ts (9), sales.test.ts (24) | test_evidence/phase4_api_tests.txt | 4.6, 4.7 |
 | T2-2 | Confirmation screen: transcript, summary with icons + numbers, Confirm/Cancel; nothing runs before confirm; pending actions expire | web ConfirmationSheet, api pendingActions | Designed | – | – | 4.4 |
-| T2-3 | Invoice: per-business unique number, line items, total, date, status unpaid/partly/paid; payment updates status | api invoices, payments | Designed | – | – | 4.5 |
+| T2-3 | Invoice: per-business unique number, line items, total, date, status unpaid/partly/paid; payment updates status | api invoices, payments | Implemented | Pass — sales.test.ts (numbering per tenant, transitions, FIFO, overpayment) | test_evidence/phase4_api_tests.txt | 4.6 |
 | T2-4 | Unknown/ambiguous customer → choose or add | api resolve, web ChoiceList | Designed | – | – | 4.4 |
 | T2-5 | Customer login by phone; invoices, payments, reminders from the businesses; real-time notifications (simulated) | web portal, api portal, notify | Designed | – | – | 4.6 |
 | T2-6 | Owner UI: one main screen, big mic, history with status, today's summary, icons + native labels, works on phone | web owner | Designed | – | – | 4.2 |
@@ -36,9 +36,9 @@ A row is "Done" only when the code, a passing test and the screenshot/evidence a
 | T4-2 | ≥ 4 topics, tenant id key, ≥ 3 consumer groups, idempotent by event id, DLQ + retry | api platform/kafka | Designed | – | – | 2.4 |
 | T4-3 | Kafka down → only voice fails with a clear message | api voice | Designed | – | – | 6.4 |
 | T4-4 | Redis dashboard cache, tenant keys, event invalidation, Mongo fallback, HIT vs MISS timings | api reports | Designed | – | – | 6.1 |
-| T4-5 | Mongo indexes with EXPLAIN; no N+1 in invoice list | api models | Designed | – | – | 6.2 |
+| T4-5 | Mongo indexes with EXPLAIN; no N+1 in invoice list | api models, scripts/explain.ts | Implemented | Pass — N+1 test counts 1 command | performance_evidence/explain.md, explain.json | 6.2, 4.6 |
 | T4-6 | Socket.IO tenant rooms: command status (listening, understanding, ready to confirm, done) + customer notifications | api realtime, web | Designed | – | – | 4.7 |
-| T5-1 | Unit tests (intent validation, tenant plugin); Supertest for auth + every action; tenant-isolation script ≥ 5 checks | api tests | Partial: tenant plugin, auth, isolation (7 checks) done; intent validation + per-action tests Ph 4/5 | 52/52 pass | test_evidence/api-junit.xml | 6.5 |
+| T5-1 | Unit tests (intent validation, tenant plugin); Supertest for auth + every action; tenant-isolation script ≥ 5 checks | api tests | Partial: tenant plugin, auth, all business endpoints, isolation (10 checks); intent validation Ph 5 | 88/88 pass | test_evidence/api-junit.xml | 6.5 |
 | T5-2 | Playwright E2E: login, mock-audio command, confirm, see invoice | tests/e2e | Not started | – | – | 6.5 |
 | T5-3 | Structured logs; request id across API and Kafka; no personal data | api platform/logger | Implemented for HTTP; Kafka propagation Ph 6 | Pass — security.test.ts (request id) | logs/phase3_server_smoke.log | 7.1 |
 | T5-X | Marking scheme also names: metrics, CI, one-command start | infra, .github | Designed | – | – | 7 |

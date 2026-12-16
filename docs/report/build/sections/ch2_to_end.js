@@ -35,8 +35,8 @@ module.exports = () => [
   h2('Authentication and onboarding'), pending('Phase 3/7: screenshots'),
   h2('Audio recording and upload'), pending('Phase 5'),
   h2('Confirmation and ambiguity handling'), pending('Phase 5/7'),
-  h2('Invoices and payments'), pending('Phase 4'),
-  h2('Other business modules'), pending('Phase 4'),
+  ...require('./ch4_business').invoices(),
+  ...require('./ch4_business').others(),
   h2('Customer portal'), pending('Phase 7'),
   h2('Real-time updates'), pending('Phase 6'),
 
@@ -48,7 +48,7 @@ module.exports = () => [
 
   h1('Performance and Testing'),
   h2('Redis cache: hit versus miss'), pending('Phase 6'),
-  h2('MongoDB indexes and EXPLAIN'), pending('Phase 4/6'),
+  ...require('./ch6_indexes')(),
   h2('Load test'), pending('Phase 8'),
   h2('Failure handling (Kafka and Redis down)'), pending('Phase 8'),
   ...require('./ch6_tests')(),

@@ -51,6 +51,29 @@ describe('tenant isolation', () => {
     await request(app).post('/api/v1/customers').set(A.auth).send({ name: 'Ahmed again', phone: '0311-1234567' }).expect(409);
   });
 
+  it('8. A cannot read B\'s invoice by id or number, nor see it in lists or reports', async () => {
+    const inv = await request(app).post('/api/v1/invoices').set(B.auth).send({ customerId: bCustomerId, items: [{ name: 'Secret', qty: 1, unitPrice: 777 }] }).expect(201);
+    await request(app).get(`/api/v1/invoices/${inv.body._id}`).set(A.auth).expect(404);
+    const sameNumber = await request(app).get(`/api/v1/invoices/${inv.body.invoiceNumber}`).set(A.auth);
+    expect(sameNumber.body.total).not.toBe(777);
+    const dues = await request(app).get('/api/v1/reports/pending-dues').set(A.auth).expect(200);
+    expect(dues.body.customers.map((c: { customerId: string }) => c.customerId)).not.toContain(bCustomerId);
+  });
+
+  it('9. A cannot record a payment, reminder or invoice against B\'s customer', async () => {
+    await request(app).post('/api/v1/payments').set(A.auth).send({ customerId: bCustomerId, amount: 100 }).expect(404);
+    await request(app).post('/api/v1/reminders').set(A.auth).send({ customerId: bCustomerId }).expect(404);
+    await request(app).post('/api/v1/invoices').set(A.auth).send({ customerId: bCustomerId, items: [{ name: 'x', qty: 1, unitPrice: 1 }] }).expect(404);
+  });
+
+  it('10. A cannot sell or change stock of B\'s product', async () => {
+    const p = await request(app).post('/api/v1/products').set(B.auth).send({ name: 'B-only', price: 10, stockQty: 5 }).expect(201);
+    const aCust = (await request(app).post('/api/v1/customers').set(A.auth).send({ name: 'Zain' }).expect(201)).body._id;
+    await request(app).post('/api/v1/invoices').set(A.auth).send({ customerId: aCust, items: [{ productId: p.body._id, qty: 1 }] }).expect(404);
+    await request(app).post('/api/v1/inventory/stock').set(A.auth).send({ productId: p.body._id, action: 'reduce', qty: 5 }).expect(404);
+    expect((await request(app).get(`/api/v1/products/${p.body._id}`).set(B.auth)).body.stockQty).toBe(5);
+  });
+
   it('7. a forged token for B signed with the wrong key is rejected', async () => {
     const forged = jwt.sign({ sub: 'x', role: 'owner', tid: tidOf(B) }, 'not-the-server-secret-not-the-server-secret', { issuer: 'awaaz-api', audience: 'awaaz-clients' });
     await request(app).get('/api/v1/customers').set('Authorization', `Bearer ${forged}`).expect(401);

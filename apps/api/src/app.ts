@@ -10,6 +10,14 @@ import { authenticate, requireRole } from './modules/auth/auth.middleware';
 import { authRouter } from './modules/auth/auth.routes';
 import { meRouter, businessRouter } from './modules/businesses/business.routes';
 import { customerRouter } from './modules/customers/customer.routes';
+import { supplierRouter } from './modules/suppliers/supplier.module';
+import { productRouter, inventoryRouter } from './modules/products/product.routes';
+import { invoiceRouter } from './modules/invoices/invoice.routes';
+import { paymentRouter } from './modules/payments/payment.module';
+import { purchaseRouter } from './modules/purchases/purchase.module';
+import { expenseRouter } from './modules/expenses/expense.module';
+import { reminderRouter } from './modules/reminders/reminder.module';
+import { reportRouter, dashboardRouter } from './modules/reports/report.routes';
 
 export function createApp() {
   const app = express();
@@ -37,7 +45,19 @@ export function createApp() {
   v1.use(authenticate);
   v1.use('/me', meRouter);
   v1.use('/business', businessRouter);
-  v1.use('/customers', requireRole('owner'), customerRouter);
+  // Owner-only business modules (tenant-scoped through the plugin).
+  const owner = requireRole('owner');
+  v1.use('/customers', owner, customerRouter);
+  v1.use('/suppliers', owner, supplierRouter);
+  v1.use('/products', owner, productRouter);
+  v1.use('/inventory', owner, inventoryRouter);
+  v1.use('/invoices', owner, invoiceRouter);
+  v1.use('/payments', owner, paymentRouter);
+  v1.use('/purchases', owner, purchaseRouter);
+  v1.use('/expenses', owner, expenseRouter);
+  v1.use('/reminders', owner, reminderRouter);
+  v1.use('/reports', owner, reportRouter);
+  v1.use('/dashboard', owner, dashboardRouter);
 
   app.use('/api/v1', v1);
   app.use(notFoundHandler);
