@@ -12,3 +12,10 @@ __pycache__/
 playwright-report/
 test-results/
 ~$*.docx
+data/
+services/ai/models_lock.json.bak
+services/ai/eval/recordings/
+services/ai/.venv/
+.next/
+*.tsbuildinfo
+docs/report/test_evidence/playwright-artifacts/

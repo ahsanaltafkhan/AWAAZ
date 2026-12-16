@@ -15,4 +15,10 @@ reportRouter.get('/inventory', async (_req, res) => { res.json(await r.inventory
 reportRouter.get('/daily-summary', async (req, res) => { res.json(await r.dailySummary(parse(z.object({ date: S.isoDate.optional() }), req.query).date)); });
 
 export const dashboardRouter = Router();
-dashboardRouter.get('/summary', async (_req, res) => { res.json(await r.dashboardSummary()); });
+dashboardRouter.get('/summary', async (_req, res) => {
+  const out = await r.dashboardSummary();
+  // Visible in the browser's network tab: which tiles came from Redis and how long each took.
+  res.set('X-Cache', `sales=${out.cache.sales.status}, dues=${out.cache.dues.status}`);
+  res.set('Server-Timing', `sales;desc="${out.cache.sales.status}";dur=${out.cache.sales.ms}, dues;desc="${out.cache.dues.status}";dur=${out.cache.dues.ms}`);
+  res.json(out);
+});

@@ -25,6 +25,23 @@ const schema = z.object({
   OTP_MAX_REQUESTS_PER_WINDOW: z.coerce.number().default(3),
   OTP_REQUEST_WINDOW_SEC: z.coerce.number().default(10 * 60),
   LOG_LEVEL: z.string().default('info'),
+  // Voice pipeline
+  AI_SERVICE_TOKEN: z.string().min(16, 'AI_SERVICE_TOKEN must be at least 16 characters'),
+  AI_TIMEOUT_MS: z.coerce.number().default(180_000),
+  AUDIO_DIR: z.string().default(path.resolve(__dirname, '../../../data/audio')),
+  AUDIO_MAX_BYTES: z.coerce.number().default(2 * 1024 * 1024),
+  AUDIO_MAX_SECONDS: z.coerce.number().default(30),
+  VOICE_TEXT_INPUT: z.enum(['true', 'false']).default('true'),   // text-injection / mock mode
+  STT_MIN_CONFIDENCE: z.coerce.number().default(0.45),
+  PENDING_ACTION_TTL_SEC: z.coerce.number().default(5 * 60),
+  // Events, cache, realtime (Phase 6)
+  BUS: z.enum(['kafka', 'memory']).default('kafka'),       // 'memory' = in-process bus (tests, no broker)
+  KAFKA_CLIENT_ID: z.string().default('awaaz-api'),
+  KAFKA_PARTITIONS: z.coerce.number().int().min(1).default(3),
+  BUS_MAX_ATTEMPTS: z.coerce.number().int().min(1).default(3),   // handler attempts before the dead-letter topic
+  BUS_RETRY_BASE_MS: z.coerce.number().int().min(0).default(250), // backoff: base * 2^(attempt-1)
+  CACHE_TTL_SEC: z.coerce.number().int().min(1).default(300),     // safety net; events invalidate sooner
+  RATE_LIMIT_PER_MIN: z.coerce.number().int().min(1).default(300),  // per client IP on /api/v1 (raised only for load tests)
 });
 
 const parsed = schema.safeParse(process.env);
@@ -38,6 +55,7 @@ export const config = {
   ...parsed.data,
   corsOrigins: parsed.data.CORS_ORIGINS.split(',').map((s) => s.trim()).filter(Boolean),
   kafkaBrokers: parsed.data.KAFKA_BROKERS.split(',').map((s) => s.trim()),
+  voiceTextInput: parsed.data.VOICE_TEXT_INPUT === 'true',
   isTest: parsed.data.NODE_ENV === 'test',
   isProd: parsed.data.NODE_ENV === 'production',
 };

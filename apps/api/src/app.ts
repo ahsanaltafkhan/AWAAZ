@@ -18,6 +18,9 @@ import { purchaseRouter } from './modules/purchases/purchase.module';
 import { expenseRouter } from './modules/expenses/expense.module';
 import { reminderRouter } from './modules/reminders/reminder.module';
 import { reportRouter, dashboardRouter } from './modules/reports/report.routes';
+import { voiceRouter } from './modules/voice/voice.routes';
+import { auditRouter } from './modules/audit/audit.module';
+import { portalRouter } from './modules/portal/portal.routes';
 
 export function createApp() {
   const app = express();
@@ -33,12 +36,13 @@ export function createApp() {
     autoLogging: { ignore: (req) => req.url === '/health' },
   }));
   app.use(securityHeaders);
+  app.use(noStore);            // every response, including 404s and health (ZAP 10049)
   app.use(corsPolicy);
   app.use(express.json({ limit: '100kb' }));
   app.use(healthRouter);
 
   const v1 = express.Router();
-  v1.use(apiLimiter, noStore);
+  v1.use(apiLimiter);
   v1.use('/auth', authLimiter, authRouter);
 
   // Everything below requires a valid access token.
@@ -58,6 +62,9 @@ export function createApp() {
   v1.use('/reminders', owner, reminderRouter);
   v1.use('/reports', owner, reportRouter);
   v1.use('/dashboard', owner, dashboardRouter);
+  v1.use('/voice', owner, voiceRouter);
+  v1.use('/audit', owner, auditRouter);
+  v1.use('/portal', requireRole('customer'), portalRouter);
 
   app.use('/api/v1', v1);
   app.use(notFoundHandler);

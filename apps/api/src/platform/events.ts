@@ -1,36 +1,23 @@
 // Domain events (invoice.created, payment.recorded, ...). Services call publishDomainEvent() after
-// their database work succeeds. The publisher is pluggable: Phase 6 installs the Kafka publisher;
-// until then (and in tests) events are kept in memory. Publishing is best-effort for REST changes:
-// if the broker is down the business operation still succeeds (assignment Task 4.3).
-import crypto from 'node:crypto';
-import { getContext } from './context';
+// their database work has succeeded. The event goes to the `domain.events` topic, keyed by tenant.
+//
+// Publishing is best-effort (assignment Task 4.3): if Kafka is down the business operation has
+// already been committed and still succeeds; the event is logged as not published. The consumers
+// (notifications, audit, cache invalidation, live updates) then miss it; the cache also expires
+// on its own TTL. A transactional outbox would close that gap (see report, future work).
+import { TOPICS, publish, type BusMessage } from './bus';
 import { logger } from './logger';
 
-export interface DomainEvent<T = Record<string, unknown>> {
-  eventId: string;
-  type: string;
-  tenantId: string;
-  requestId: string;
-  occurredAt: string;
-  version: 1;
-  payload: T;
-}
+export type DomainEvent<T = Record<string, unknown>> = BusMessage<T>;
 
-export type Publisher = (e: DomainEvent) => Promise<void>;
-
+/** Last events published in this process (tests and debugging only). */
 export const recentEvents: DomainEvent[] = [];
-let publisher: Publisher = async (e) => { recentEvents.push(e); if (recentEvents.length > 200) recentEvents.shift(); };
-export const setPublisher = (p: Publisher) => { publisher = p; };
 
 export async function publishDomainEvent(type: string, payload: Record<string, unknown>): Promise<DomainEvent | null> {
-  const ctx = getContext();
-  if (!ctx?.tenantId) throw new Error('publishDomainEvent needs a tenant context');
-  const event: DomainEvent = {
-    eventId: crypto.randomUUID(), type, tenantId: ctx.tenantId, requestId: ctx.requestId,
-    occurredAt: new Date().toISOString(), version: 1, payload,
-  };
   try {
-    await publisher(event);
+    const event = await publish(TOPICS.domain, type, payload);
+    recentEvents.push(event);
+    if (recentEvents.length > 200) recentEvents.shift();
     return event;
   } catch (err) {
     logger.warn({ err: (err as Error).message, type }, 'domain event not published (broker unavailable)');

@@ -34,12 +34,14 @@ Audit date: 2026-12-16.
 | Hugging Face models | `D:\Awaaz\.cache\huggingface` | user env var `HF_HOME` |
 | PyTorch hub cache | `D:\Awaaz\.cache\torch` | user env var `TORCH_HOME` |
 | Playwright browsers | `D:\Awaaz\.cache\playwright` | user env var `PLAYWRIGHT_BROWSERS_PATH` |
-| Temporary audio uploads | `D:\Awaaz\.cache\tmp` (or a Docker volume on D:) | API config `AUDIO_TMP_DIR` |
+| Temporary audio uploads | `D:\Awaaz\data\audio\<tenantId>` — deleted right after interpretation (backstop sweep: files older than 10 min) | API config `AUDIO_DIR` |
+| AI models (MMS-1b-all, NLLB-200, Balochi Marian, Qwen2.5-1.5B-Instruct) and FLEURS dev audio | `D:\Awaaz\.cache\huggingface` (about 11 GB incl. FLEURS and models evaluated but not used) | `HF_HOME`; `run.ps1` sets `HF_HUB_OFFLINE=1` so nothing is downloaded at run time |
+| Python temp during installs/inference | `D:\Awaaz\.cache\tmp` | `TEMP`/`TMP` set to D: in every install and run script |
 | Logs | `D:\Awaaz\logs` | logger config |
 | Tooling venv (report preview, diagram export) | `D:\Awaaz\.tools\venv` | created in-project |
 | Report, screenshots, diagrams, evidence | `D:\Awaaz\docs\report\...` | project root |
 | Docker Desktop program | `C:\Users\ahsan\AppData\Local\Programs\DockerDesktop` (**3.22 GB on C:**) | per-user install chosen by the installer; relocating needs a reinstall |
-| Docker images, containers, volumes | `D:\docker image\DockerDesktopVMM\DockerDesktop.raw` (sparse disk image) | Docker Desktop setting *Disk image location* (`SailorDataFolder`), engine Docker VMM — verified 2026-12-16 |
+| Docker images, containers, volumes | `D:\docker wsl\disk\docker_data.vhdx` (WSL 2 engine), distro `D:\docker wsl\main\ext4.vhdx` | Docker Desktop setting `CustomWslDistroDir` — verified 2026-12-16 12:40 (see §4a) |
 
 ## 3. Unavoidable C: usage
 
@@ -65,7 +67,27 @@ Start-Process "D:\Awaaz\.cache\tmp\DockerDesktopInstaller.exe" -Verb RunAs -Wait
 After installation verify in Docker Desktop → Settings → Resources → Advanced → *Disk image location* that it shows a path on D:.
 The existing `D:\docker data\DockerDesktopVMM` folder is **not** deleted or modified by the project.
 
+## 4a. Engine change on 2026-12-16
+
+The Docker VMM engine (beta) crashed twice when Windows ran out of commit memory while the AI model was first loaded in FP32. Docker's error dialog then switched it to WSL 2, which created a new empty disk on C:. Switching back to Docker VMM failed: its VM no longer booted, even after a PC restart. Docker now uses the standard WSL 2 engine with both of its virtual disks moved to `D:\docker wsl`:
+
+* the empty `docker-desktop` WSL distro on C: was unregistered and its data disk moved to D:;
+* `settings-store.json`: `EngineTypeWindows = wsl2`, `CustomWslDistroDir = D:\docker wsl`;
+* images were pulled again onto D: and `docker compose up` brought MongoDB, Redis and Kafka back healthy; all 170 API tests pass on the fresh databases;
+* the old Docker VMM disk `D:\docker image\DockerDesktopVMM\DockerDesktop.raw` (84 GB sparse) is left untouched. It can be deleted later to recover space on D:, only with the user's approval;
+* the Windows page file was moved to D: by the user, which raised the commit limit (about 3.3 GB to 8.6 GB free) and prevents the memory failure that started this.
+
 ## 5. Decisions and deviations
 
 * **Node 24 instead of Node 22.** Node 24 is already installed and is an LTS line; installing a second Node only to downgrade would cost space for no benefit. Express 5 and all chosen libraries support Node ≥ 20. Containers use the official `node:22-alpine` image so the deployed runtime matches the brief.
 * **CPU-only AI.** No CUDA GPU exists, so model sizes are chosen for CPU inference; a mock/text-injection mode keeps the rest of the system testable without models.
+
+## Phase 7–9 additions (2026-12-16)
+
+| Item | Location | Notes |
+|---|---|---|
+| Playwright browsers (Chromium + headless shell, ~700 MB) | `D:\Awaaz\.cache\ms-playwright` | set with `PLAYWRIGHT_BROWSERS_PATH` |
+| Docker images awaaz-api, awaaz-web, awaaz-ai, zaproxy/zap-stable | Docker WSL2 disk `D:\docker wsl` | built/pulled by `docker compose build` and the ZAP scan |
+| ZAP reports | `D:\Awaaz\docs\report\security_evidence\{before,after}` | HTML + JSON |
+| Report screenshots | `D:\Awaaz\docs\report\screenshots` | captured by the Playwright test |
+| npm packages for web/api | `apps\*\node_modules` on D:, cache `D:\npm-cache` | |

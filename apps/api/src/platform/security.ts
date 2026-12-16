@@ -32,14 +32,14 @@ export const corsPolicy = cors({
   credentials: false,
   methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE'],
   allowedHeaders: ['Content-Type', 'Authorization', 'X-Request-Id'],
-  exposedHeaders: ['X-Request-Id', 'X-Cache', 'X-Cache-Ms'],
+  exposedHeaders: ['X-Request-Id', 'X-Cache', 'Server-Timing'],
   maxAge: 600,
 });
 
 const limitHandler = (_req: Request, _res: Response, next: NextFunction) => next(Errors.tooMany());
 
 /** Global per-IP limit. */
-export const apiLimiter = rateLimit({ windowMs: 60_000, limit: config.isTest ? 10_000 : 300, standardHeaders: 'draft-7', legacyHeaders: false, handler: limitHandler });
+export const apiLimiter = rateLimit({ windowMs: 60_000, limit: config.isTest ? 10_000 : config.RATE_LIMIT_PER_MIN, standardHeaders: 'draft-7', legacyHeaders: false, handler: limitHandler });
 /** Stricter per-IP limit for the OTP endpoints (per-phone limit is in the auth service). */
 export const authLimiter = rateLimit({ windowMs: 10 * 60_000, limit: config.isTest ? 10_000 : 30, standardHeaders: 'draft-7', legacyHeaders: false, handler: limitHandler });
 

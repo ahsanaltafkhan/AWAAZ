@@ -50,3 +50,42 @@ Newest entries at the bottom. Each entry: date, phase, what was done, decisions,
 * Invoice list is one aggregation with a tenant-matched `$lookup`; a test captures DB commands and asserts exactly `invoices.aggregate` (no N+1).
 * Index review: `{tenantId,status,balance}` replaced by `{tenantId,balance}` (dues query has no status) and `{tenantId,status,date}`. `scripts/explain.ts` seeds 20,000 invoices/20 tenants and compares COLLSCAN vs index for 6 queries → `performance_evidence/explain.{json,md}`.
 * Tests: 88/88 (added catalogue 9, sales 24, isolation checks 8–10). Report: 4.6, 4.7 and 6.2 written; 24 pages.
+
+## 2026-12-16 — Phase 5: voice and AI pipeline
+* **Language support checked from model metadata** (`services/ai/scripts/check_languages.py` → `references/language_support.json`): MMS-1b-all has adapters for Urdu, Punjabi (Gurmukhi), Pashto, Southern Balochi and Sindhi, not Saraiki; Whisper lacks Balochi and Saraiki; NLLB-200 lacks Balochi, Saraiki and Shahmukhi. Hub search found a community Balochi→English Marian model (Apache-2.0) and only non-commercial/unlicensed Saraiki models. Decision: ur, pa, ps, sd, bal supported; Saraiki documented as unsupported.
+* **AI service** (`services/ai`, FastAPI): MMS-1b-all (STT, adapter per language, CTC confidence), NLLB-200-distilled-600M / Marian (MT), Qwen2.5-1.5B-Instruct (intent). Audio decoded in memory with PyAV; size, duration (measured, not declared), silence checks. Internal shared-secret header. Mock engine (phrasebook + rule parser) for no-model runs. 33 pytest tests.
+* **Catalogue as the single source of truth**: `apps/api/src/modules/voice/catalogue.ts` generates the JSON Schema (`packages/contracts/intent.schema.json`) used for the AI prompt, the strict structural validation and per-field business validation. 26 action types (14 changes, 10 queries, 2 non-executable).
+* **Pipeline** (`modules/voice`): upload → `voice.command.received` → worker (AI call, audio deleted in `finally`, strict validation, resolver) → needs_repeat / needs_clarification / needs_choice / rejected / answered / awaiting_confirmation → atomic confirm → `command.confirmed` → executor calls the same services as REST. In-process bus with Kafka topic and group names; Phase 6 swaps in Kafka.
+* **Problems and fixes**: (1) the prebuilt `llama-cpp-python` wheel crashed with an illegal-instruction error (AVX-512 build; the i7-1255U has AVX2 only). Downloading the official llama.cpp binary was not permitted in this session, so the LLM now runs in PyTorch (`Qwen/Qwen2.5-1.5B-Instruct`) with a cached prompt prefix; grammar-constrained decoding was dropped and the API's strict validation remains the guard. (2) A test showed `k in defs` accepts `"__proto__"`; fixed with `Object.hasOwn`. (3) Memory: the Windows pagefile is on the nearly full C: drive, so only about 3.3 GB more can be committed while Docker's VM holds 2.7 GB. Qwen in FP32 (about 6 GB) failed with out-of-memory, so it is loaded in bfloat16 (about 3.1 GB). Evaluations run one at a time.
+* **Balochi translation quality**: on the AI-drafted Balochi test sentences, the Marian model keeps amounts but garbles the rest, and NLLB with Persian/Urdu source is worse. Kept Marian; quality must be judged with native-speaker recordings.
+* Tests: API 170/170 (catalogue validation 26, voice 56 incl. every action by voice), AI 33/33.
+
+### 2026-12-16 12:10 — paused for a PC restart
+* Intent evaluation finished (LLM 30/40, rule-based mock 20/40); rules for "<person> bought" and empty replies added afterwards, re-run pending.
+* Docker VMM crashed twice (commit memory exhausted by the FP32 model load) and was switched to WSL2 from the error dialog. Engine set back to `docker-vmm` (settings backup in `.cache/tmp/settings-store.backup.json`); the VM then hung, so the PC is being restarted.
+* Next: start Docker, verify images/volumes on D:, re-run intent eval, then Phase 6 (Kafka transport, DLQ, idempotent consumers, notifications, audit, Redis cache, Socket.IO, portal API). kafkajs 2.2.4 and socket.io 4.8.4 already installed.
+
+## 2026-12-16 — Docker engine recovery
+* After the PC restart the Docker VMM VM still did not boot. Switched to the standard WSL 2 engine with both virtual disks on `D:\docker wsl` (`CustomWslDistroDir`); the empty C: distro was unregistered and its data disk moved to D:. Images re-pulled to D:; all 170 tests passed on fresh databases. Details: STORAGE_CONFIGURATION.md §4a.
+
+## 2026-12-16 — Phase 6: Kafka, Redis, Socket.IO
+* `platform/kafka.ts`: kafkajs 2.2.4 transport; topics created at start (3 partitions), tenantId message key, idempotent producer, fail-fast KAFKA_UNAVAILABLE and background reconnect. API starts without Kafka; `/ready` reports it.
+* `platform/bus.ts` consume() wrapper: processedEvents idempotency, 3 attempts with exponential backoff, dead-letter topic `awaaz.dlq` (never re-dead-lettered), tenant context from the message key.
+* Domain events now go through the bus (`domain.events`), published after the transaction commits.
+* Consumer groups (`modules/events/consumers.ts`): awaaz-pipeline, awaaz-executor, awaaz-notifier, awaaz-audit, awaaz-cache, awaaz-realtime.
+* Notifications (simulated, structured), audit log (+ GET /audit), customer portal API in the plugin's customer scope.
+* Redis dashboard cache with tenant keys, event invalidation, TTL safety net, BYPASS fallback; X-Cache and Server-Timing headers.
+* Socket.IO: rooms from the verified token only; command.status, business.updated, notification.
+* Bug caught by a test: a test helper ran a Mongoose query outside the tenant context and the plugin refused it (same lazy-query trap as Phase 3).
+* Tests: 196/196 (new: events 11, cache 5, realtime 4, Kafka integration 6 against the real broker). Evidence: performance_evidence/redis_cache.md.
+
+### 2026-12-16 — Phases 7, 8 and 9
+* **Frontend (apps/web)**: Next.js 16, React 19, Tailwind 4, TanStack Query 5, socket.io-client. Design tokens from the Dribbble reference in globals.css; shared components (Card, Button, Pill, BigNumber, MicButton, CommandCard, StatusBadge…). Pages: landing, phone+OTP login (both roles), onboarding (language in native script, spoken shop name via new STT-only endpoint POST /business/name/speech → AI /v1/transcribe), owner dashboard (mic, live command card with Confirm/Cancel/choices and countdown, Redis-backed tiles, history), bills, stock, reports, customer portal with live notifications. Owner UI is RTL in the owner's language (Noto Nastaliq/Naskh).
+* **Bugs found while testing in the browser**: `needs_repeat` had no status label (looked stuck); English transcripts rendered with misplaced quotes in RTL (fixed with dir=auto + bdi); "Add new" tag on free-text bill lines was misleading (removed).
+* **Docker Compose**: Dockerfiles for api (multi-stage, non-root), web (Next standalone), ai (mock by default; AI_ENGINE=real adds torch/transformers). `docker compose up -d --build` starts mongo, redis, kafka, ai, api, web — verified healthy.
+* **Kafka consumer bug** (found by the E2E test): groups without a committed offset on a partition started at "latest", so events produced while a restarted consumer was still joining were skipped (notifier/cache missed an invoice). Fixed: fromBeginning=true; safe because every handler is idempotent (processedEvents) and the executor only acts on pending actions. Kafka integration test now counts only its own run's tenants.
+* **Stale dev server**: `tsx watch` survived stopping its task and re-spawned on file edits, answering on [::]:4000 alongside Docker on 127.0.0.1:4000. Killed both processes; evidence re-run against Docker only.
+* **Playwright E2E** (apps/web/e2e): login → onboarding → mock command → confirm → invoice (asserts nothing exists before Confirm) → customer receives the live notification and sees the bill; captures report screenshots 01–12. Passes.
+* **OWASP ZAP baseline** before/after (security_evidence/). Fixed CSP, COOP/COEP/CORP, no-store on every API response. Remaining: CSP unsafe-inline (accepted, justified) and informational items. 0 FAIL both runs.
+* **Load test** (autocannon, 20 connections × 15 s) and **failure handling** (Redis/Kafka stopped) — performance_evidence/load_test.md, failure_handling.md. Rate limit made configurable (RATE_LIMIT_PER_MIN) and raised only for the load run.
+* API suite: 196/196 pass after all changes.

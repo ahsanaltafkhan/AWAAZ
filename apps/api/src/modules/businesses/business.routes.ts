@@ -3,7 +3,10 @@ import { Router } from 'express';
 import { z } from 'zod';
 import { parse } from '../../platform/validate';
 import { getContext } from '../../platform/context';
-import { Errors } from '../../platform/errors';
+import fs from 'node:fs/promises';
+import { AppError, Errors } from '../../platform/errors';
+import { audioUpload } from '../voice/voice.routes';
+import { aiClient } from '../voice/aiClient';
 import { requireRole } from '../auth/auth.middleware';
 import { Business, LANGUAGES } from './business.model';
 import { User } from '../users/user.model';
@@ -37,6 +40,24 @@ businessRouter.put('/language', async (req, res) => {
   b.language = language;
   await b.save();
   res.json({ language: b.language });
+});
+
+// Step 2a: the owner SAYS the business name; the AI service transcribes it (speech-to-text only) in the
+// chosen language and script. Nothing is saved yet: the owner sees the text and confirms it (step 2b).
+// The audio file is deleted straight after transcription.
+businessRouter.post('/name/speech', audioUpload, async (req, res) => {
+  const file = req.file;
+  if (!file) throw Errors.badRequest('Audio is required');
+  try {
+    const b = await currentBusiness();
+    if (!b.language) throw Errors.badRequest('Choose a language first');
+    const client = aiClient();
+    if (!client.transcribe) throw new AppError(503, 'AI_UNAVAILABLE', 'Speech recognition is not available');
+    const t = await client.transcribe({ language: b.language, audioPath: file.path, mimeType: file.mimetype });
+    res.json({ transcript: t.transcript, display: t.transcriptDisplay, confidence: t.sttConfidence });
+  } finally {
+    await fs.rm(file.path, { force: true });
+  }
 });
 
 // Step 2: business name. The name arrives as the transcript of the owner's speech

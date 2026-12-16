@@ -100,7 +100,7 @@ function pngSize(buf) {
 }
 
 function code(lines) {
-  return lines.split('\n').map((l, idx, all) => new d.Paragraph({
+  return (Array.isArray(lines) ? lines : lines.split('\n')).map((l, idx, all) => new d.Paragraph({
     shading: { type: d.ShadingType.CLEAR, fill: 'F7F7F8', color: 'auto' },
     spacing: { after: idx === all.length - 1 ? 160 : 0 },
     children: [new d.TextRun({ text: l || ' ', font: 'Consolas', size: 18 })],

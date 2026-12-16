@@ -7,6 +7,7 @@ import { Purchase } from '../purchases/purchase.module';
 import { Product } from '../products/product.model';
 import { Customer } from '../customers/customer.model';
 import { dayRange, pktDate, periodStart } from '../../platform/time';
+import { cached, cacheKeysForTenant } from './dashboardCache';
 
 const sumIn = async (model: typeof Invoice | typeof Payment | typeof Expense | typeof Purchase, field: string, dateField: string, start: Date, end: Date) => {
   const [r] = await (model as typeof Invoice).aggregate([
@@ -76,8 +77,15 @@ export async function dailySummary(date = pktDate()) {
   };
 }
 
-/** Dashboard tiles: today's sales and pending dues (cached in Redis in Phase 6). */
+/**
+ * Dashboard tiles: today's sales and pending dues, through the Redis cache (dashboardCache.ts).
+ * `cache` reports HIT/MISS/BYPASS and the time taken, as evidence for the report and for testing.
+ */
 export async function dashboardSummary() {
-  const [today, dues] = await Promise.all([dailySales(), pendingDues(5)]);
-  return { today, dues };
+  const keys = cacheKeysForTenant();
+  const [today, dues] = await Promise.all([cached(keys.sales, () => dailySales()), cached(keys.dues, () => pendingDues(5))]);
+  return {
+    today: today.value, dues: dues.value,
+    cache: { sales: { status: today.cache, ms: today.ms }, dues: { status: dues.cache, ms: dues.ms } },
+  };
 }

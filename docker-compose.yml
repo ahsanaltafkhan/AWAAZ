@@ -1,5 +1,7 @@
 # Awaaz Business — one-command start: `docker compose up -d`
-# Infrastructure services. Application services (api, workers, ai, web) are added below as they are built.
+# Infrastructure (MongoDB replica set, Redis, Kafka) plus the application: api (REST + Socket.IO + Kafka
+# consumers, i.e. the API and its workers), ai (FastAPI; mock engine by default), web (Next.js).
+# Secrets come from .env (copy .env.example). Open http://localhost:3000. OTPs: `docker compose logs -f api`.
 name: awaaz
 
 services:
@@ -55,6 +57,48 @@ services:
       timeout: 10s
       retries: 12
       start_period: 20s
+    restart: unless-stopped
+
+  ai:
+    build:
+      context: ./services/ai
+      args: { AI_ENGINE: "${AI_ENGINE:-mock}" }
+    environment:
+      AI_ENGINE: "${AI_ENGINE:-mock}"
+      AI_SERVICE_TOKEN: "${AI_SERVICE_TOKEN}"
+      AI_INTENT_SCHEMA: /srv/contracts/intent.schema.json
+    volumes:
+      - ./packages/contracts:/srv/contracts:ro
+      - "${HF_CACHE:-./.cache/huggingface}:/models:ro"     # model weights (real engine only), read-only
+    ports: ["127.0.0.1:8000:8000"]
+    restart: unless-stopped
+
+  api:
+    build: ./apps/api
+    env_file: .env
+    environment:
+      NODE_ENV: production             # OTP "SMS" is simulated: codes are printed to `docker compose logs api`
+      MONGO_URL: mongodb://mongo:27017/awaaz?directConnection=true
+      REDIS_URL: redis://redis:6379
+      KAFKA_BROKERS: kafka:9092
+      AI_SERVICE_URL: http://ai:8000
+      CORS_ORIGINS: http://localhost:3000
+      AUDIO_DIR: /srv/data/audio
+      RATE_LIMIT_PER_MIN: "${RATE_LIMIT_PER_MIN:-300}"
+    ports: ["127.0.0.1:4000:4000"]
+    depends_on:
+      mongo: { condition: service_healthy }
+      redis: { condition: service_healthy }
+      kafka: { condition: service_healthy }
+      ai: { condition: service_started }
+    restart: unless-stopped
+
+  web:
+    build:
+      context: ./apps/web
+      args: { NEXT_PUBLIC_API_URL: "http://localhost:4000" }
+    ports: ["127.0.0.1:3000:3000"]
+    depends_on: [api]
     restart: unless-stopped
 
 volumes:
