@@ -1,0 +1,14 @@
+﻿node_modules/
+dist/
+coverage/
+.env
+*.local
+.cache/
+.tools/
+logs/*.log
+.venv/
+__pycache__/
+*.pyc
+playwright-report/
+test-results/
+~$*.docx
