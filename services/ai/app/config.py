@@ -14,6 +14,10 @@ if _env.exists():
         if _k.strip() in ("AI_SERVICE_TOKEN", "AI_ENGINE") and _v and not os.environ.get(_k.strip()):
             os.environ[_k.strip()] = _v.strip()
 
+# AI_HALF_PRECISION=1 is the low-memory mode used by scripts/start-speech.ps1: speech-to-text with 8-bit weights
+# and translation in bfloat16 (about 6 GB in total instead of 10), so the pipeline fits next to Docker on this
+# laptop. Off by default: the report's evaluation used float32 for them.
+HALF = os.getenv("AI_HALF_PRECISION", "0") == "1"
 ENGINE = os.getenv("AI_ENGINE", "real")                      # "real" (models) or "mock" (no models, no internet)
 INTERNAL_TOKEN = os.getenv("AI_SERVICE_TOKEN", "")           # shared secret with the Node API
 MAX_AUDIO_BYTES = int(os.getenv("AI_MAX_AUDIO_BYTES", str(2 * 1024 * 1024)))
@@ -28,7 +32,8 @@ MODELS = json.loads(LOCK_PATH.read_text()) if LOCK_PATH.exists() else {}
 STT_REPO = "facebook/mms-1b-all"
 NLLB_REPO = "facebook/nllb-200-distilled-600M"
 BAL_MT_REPO = "shehzadkhalid04/balochi-english-v2"
-LLM_REPO = "Qwen/Qwen2.5-1.5B-Instruct"
+# Intent model. 1.5B is the evaluated default; AI_INTENT_MODEL=Qwen/Qwen2.5-0.5B-Instruct fits laptops with less free memory.
+LLM_REPO = os.getenv("AI_INTENT_MODEL", "Qwen/Qwen2.5-1.5B-Instruct")
 
 # Per-language routing. "mt" picks the translation model; "nllb" is the NLLB source-language code.
 LANGUAGES = {

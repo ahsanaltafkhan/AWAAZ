@@ -288,6 +288,34 @@ describe('audio upload', () => {
     expect(after!.audioDeletedAt).toBeInstanceOf(Date);
     expect(fs.existsSync(stored!.audioPath!)).toBe(false);
   });
+  it('a recording streamed in delayed chunks (as browsers send it) keeps the business context', async () => {
+    // Regression: the tenant lookup ran inside busboy stream events, lost the request context and
+    // crashed the process. Send the multipart body over a real socket in slow pieces.
+    script.set('audio', { intent: { actions: [act('report.inventory')] }, confidence: 0.9 });
+    const server = app.listen(0);
+    const port = (server.address() as import('node:net').AddressInfo).port;
+    const boundary = '----awaazTest';
+    const head = Buffer.from(`--${boundary}\r\nContent-Disposition: form-data; name="audio"; filename="rec.webm"\r\nContent-Type: audio/webm\r\n\r\n`);
+    const tail = Buffer.from(`\r\n--${boundary}--\r\n`);
+    const body = Buffer.concat([head, Buffer.alloc(200_000, 1), tail]);
+    const http = await import('node:http');
+    const res = await new Promise<{ status: number; body: string }>((resolve, reject) => {
+      const rq = http.request({ port, method: 'POST', path: '/api/v1/voice/commands',
+        headers: { ...O.auth, 'Content-Type': `multipart/form-data; boundary=${boundary}`, 'Content-Length': body.length } }, (r) => {
+        let data = ''; r.on('data', (c) => (data += c)); r.on('end', () => resolve({ status: r.statusCode!, body: data }));
+      });
+      rq.on('error', reject);
+      rq.flushHeaders();   // headers first; the body arrives in later socket reads, outside the request's original tick
+      let off = 0;
+      const pump = () => { if (off >= body.length) return rq.end(); rq.write(body.subarray(off, off + 16_384)); off += 16_384; setTimeout(pump, 5); };
+      setTimeout(pump, 100);
+    });
+    server.close();
+    expect(res.status).toBe(202);
+    const stored = await db(() => VoiceCommand.findById(JSON.parse(res.body).id).lean());
+    expect(stored!.audioPath).toContain(String(stored!.tenantId));
+    await memoryTransport.drain();
+  });
   it('low-confidence transcription asks the owner to repeat', async () => {
     script.set('audio', { intent: { actions: [act('report.inventory')] }, confidence: 0.2 });
     const r = await request(app).post('/api/v1/voice/commands').set(O.auth).attach('audio', wav, { filename: 'c.wav', contentType: 'audio/wav' }).expect(202);

@@ -89,3 +89,33 @@ Newest entries at the bottom. Each entry: date, phase, what was done, decisions,
 * **OWASP ZAP baseline** before/after (security_evidence/). Fixed CSP, COOP/COEP/CORP, no-store on every API response. Remaining: CSP unsafe-inline (accepted, justified) and informational items. 0 FAIL both runs.
 * **Load test** (autocannon, 20 connections × 15 s) and **failure handling** (Redis/Kafka stopped) — performance_evidence/load_test.md, failure_handling.md. Rate limit made configurable (RATE_LIMIT_PER_MIN) and raised only for the load run.
 * API suite: 196/196 pass after all changes.
+
+### 2026-12-16 — API crash on browser microphone upload
+* Symptom: "server not reachable" after pressing the mic; the API container restarted.
+* Cause: multer's `destination` callback read the tenant from AsyncLocalStorage. Browsers send the request body in later socket reads, where that context is gone, so `getContext()` was undefined and the TypeError thrown inside the stream callback killed the process. The existing test passed because its small body arrived with the headers.
+* Fix (voice.routes.ts `audioUpload`): read the tenant before the upload starts, pass it to the storage callback on the request object, return an error instead of throwing, and re-enter the request context after the upload.
+* Regression test: voice.test.ts streams a 200 KB body after the headers over a real socket; it fails on the old code and passes now. Suite 197/197. Checked against the rebuilt container (202, no restart).
+* Mock-mode mic message now tells the user to use "Type (testing)".
+
+### 2026-12-16 — Real speech in the running app
+* The full-precision models (about 10 GB) did not fit next to Docker, VS Code and the browser; Windows grows the D: page file only after an allocation fails.
+* Added AI_HALF_PRECISION (run.ps1 -Half): MMS and NLLB/Marian in bfloat16 (NLLB is loaded in float32 and converted, because loading it with dtype=bfloat16 overflows the stack in transformers' loader on Windows). Translation output was identical on the checked sentences.
+* Loader now loads translation first and retries when memory is short.
+* The AI service runs on Windows on port 8100; compose's AI_SERVICE_URL is overridable (host.docker.internal:8100). scripts/start-speech.ps1 starts both.
+* Checked: a real Urdu FLEURS recording through the running app was transcribed (confidence 0.93), translated, and correctly rejected as unrelated to the business. AI pytest 33/33.
+
+### 2026-12-16 evening: speech mode made usable on this laptop
+* Windows keeps its page file on C: (registry asks for D:, but Windows falls back to a temporary C: file,
+  TempPageFile=1; probably related to the crash-dump setting). C: cannot hold a bigger page file, so everything
+  must fit in about 20 GB of committed memory.
+* scripts/start-speech.ps1 rewritten: starts the databases first, never starts a second AI copy, does not start
+  the mock AI container, and stops with a clear FAILED message instead of printing "Ready" after an error.
+* Tried Qwen2.5-0.5B-Instruct as a smaller intent model: 19/40 correct (worse than the 20/40 rule-based mock,
+  against 31/40 for 1.5B). Rejected; evidence kept in language_eval/intent_english_Qwen2.5-0.5B-Instruct.md.
+  The intent model is now configurable (AI_INTENT_MODEL) but the default stays 1.5B.
+* Speech-to-text in bfloat16 took 159 s for a 9.4 s clip (no native bfloat16 on the i7-1255U). Low-memory mode
+  now uses dynamic int8 quantization of MMS's Linear layers (adapters and output head stay float32): 3.6-4.9 s
+  per clip in all five languages, same Urdu transcript as float32. Adapter switching needed a small workaround
+  (load_state_dict rejects quantized layers). Balochi translation model now loads on first use.
+* End to end through Docker with a real Urdu FLEURS recording: 14 s, transcript confidence 0.928, correctly
+  rejected as UNRELATED. AI pytest 33/33.

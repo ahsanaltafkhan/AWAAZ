@@ -28,9 +28,21 @@ class Translator:
         if not nllb or not bal:
             raise RuntimeError("Translation models not downloaded (run scripts/download_models.py)")
         self.nllb_tok = AutoTokenizer.from_pretrained(nllb, local_files_only=True)
-        self.nllb = AutoModelForSeq2SeqLM.from_pretrained(nllb, local_files_only=True).eval()
-        self.bal_tok = AutoTokenizer.from_pretrained(bal, local_files_only=True)
-        self.bal = AutoModelForSeq2SeqLM.from_pretrained(bal, local_files_only=True).eval()
+        dtype = torch.bfloat16 if config.HALF else torch.float32
+        # Loaded in float32 and converted afterwards: loading NLLB with dtype=bfloat16 overflows the stack
+        # inside transformers' threaded loader on Windows.
+        self.nllb = AutoModelForSeq2SeqLM.from_pretrained(nllb, local_files_only=True).to(dtype).eval()
+        # The Balochi model is loaded on the first Balochi command, which keeps memory free for the others.
+        self._bal_args = (bal, dtype)
+        self.bal_tok = self.bal = None
+
+    def _balochi(self):
+        if self.bal is None:
+            from transformers import AutoModelForSeq2SeqLM, AutoTokenizer
+            path, dtype = self._bal_args
+            self.bal_tok = AutoTokenizer.from_pretrained(path, local_files_only=True)
+            self.bal = AutoModelForSeq2SeqLM.from_pretrained(path, local_files_only=True).to(dtype).eval()
+        return self.bal_tok, self.bal
 
     def translate(self, text: str, lang: str) -> dict:
         text = text.translate(DIGITS).strip()
@@ -39,9 +51,10 @@ class Translator:
         cfg = config.LANGUAGES[lang]
         with self.lock, self.torch.inference_mode():
             if cfg["mt"] == "marian-bal":
-                batch = self.bal_tok([text], return_tensors="pt", truncation=True, max_length=256)
-                out = self.bal.generate(**batch, num_beams=3, max_new_tokens=160)
-                english = self.bal_tok.batch_decode(out, skip_special_tokens=True)[0]
+                tok, model_ = self._balochi()
+                batch = tok([text], return_tensors="pt", truncation=True, max_length=256)
+                out = model_.generate(**batch, num_beams=3, max_new_tokens=160)
+                english = tok.batch_decode(out, skip_special_tokens=True)[0]
                 model = config.model_tag(config.BAL_MT_REPO)
             else:
                 src = cfg["nllb"]

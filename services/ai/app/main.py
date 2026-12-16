@@ -25,8 +25,25 @@ def load_engines():
     from .intent import LlmIntent
     from .stt import MmsStt
     from .translate import Translator
+    import gc
+
+    def load(factory, name, tries=8):
+        # Windows grows a system-managed page file only after an allocation fails, so retry with a pause.
+        for i in range(tries):
+            try:
+                return factory()
+            except (MemoryError, RuntimeError, OSError) as e:
+                if "memory" not in str(e).lower() and "paging file" not in str(e).lower() or i == tries - 1:
+                    raise
+                print(f"[ai] {name}: not enough memory yet, retrying in 15 s ({i + 1}/{tries})", flush=True)
+                gc.collect(); time.sleep(15)
+
     t0 = time.perf_counter()
-    stt, tr, llm = MmsStt(), Translator(), LlmIntent()
+    # Speech-to-text first: it is loaded in float32 (~4 GB) and shrunk to 8-bit, so that peak comes while nothing
+    # else is loaded. Translation is next for the same reason (float32, then bfloat16).
+    stt = load(MmsStt, "speech-to-text"); gc.collect()
+    tr = load(Translator, "translation"); gc.collect()
+    llm = load(LlmIntent, "intent")
     engines.update(stt=stt.transcribe, translate=tr.translate, intent=llm.extract, load_seconds=round(time.perf_counter() - t0, 1))
 
 
@@ -100,7 +117,7 @@ async def interpret(
         result.update(transcript=text, transcriptDisplay=text, sttConfidence=1.0, input="text")
     elif audio is not None:
         if engines.get("stt") is None:
-            raise HTTPException(422, {"code": "AUDIO_NOT_AVAILABLE_IN_MOCK", "message": "Mock engine accepts text only"})
+            raise HTTPException(422, {"code": "AUDIO_NOT_AVAILABLE_IN_MOCK", "message": "The microphone needs the real AI models (AI_ENGINE=real). In mock mode, use Type (testing)."})
         data = await audio.read(config.MAX_AUDIO_BYTES + 1)
         samples, seconds = decode(data)
         timings["decode"] = int((time.perf_counter() - t) * 1000); t = time.perf_counter()
@@ -145,7 +162,7 @@ async def transcribe(
     if not lang or not lang["supported"]:
         raise HTTPException(422, {"code": "LANGUAGE_UNSUPPORTED", "message": f"{language} is not supported"})
     if engines.get("stt") is None:
-        raise HTTPException(422, {"code": "AUDIO_NOT_AVAILABLE_IN_MOCK", "message": "Mock engine accepts text only"})
+        raise HTTPException(422, {"code": "AUDIO_NOT_AVAILABLE_IN_MOCK", "message": "The microphone needs the real AI models (AI_ENGINE=real). In mock mode, use Type (testing)."})
     t = time.perf_counter()
     data = await audio.read(config.MAX_AUDIO_BYTES + 1)
     samples, seconds = decode(data)

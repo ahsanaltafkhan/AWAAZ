@@ -81,7 +81,7 @@ services:
       MONGO_URL: mongodb://mongo:27017/awaaz?directConnection=true
       REDIS_URL: redis://redis:6379
       KAFKA_BROKERS: kafka:9092
-      AI_SERVICE_URL: http://ai:8000
+      AI_SERVICE_URL: "${AI_SERVICE_URL:-http://ai:8000}"   # real speech: http://host.docker.internal:8100 (AI on Windows, see README)
       CORS_ORIGINS: http://localhost:3000
       AUDIO_DIR: /srv/data/audio
       RATE_LIMIT_PER_MIN: "${RATE_LIMIT_PER_MIN:-300}"

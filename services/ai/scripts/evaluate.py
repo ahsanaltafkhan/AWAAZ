@@ -95,7 +95,8 @@ def eval_intent():
           "| ID | Command | Expected | LLM output | LLM ok | Mock ok |", "|---|---|---|---|---|---|"]
     for r in rows:
         md.append(f"| {r['id']} | {r['en']} | {', '.join(r['expect'])} | {', '.join(map(str, r['llm']['types']))}{' (wrong: ' + ', '.join(r['llm']['wrongParams']) + ')' if r['llm']['wrongParams'] else ''} | {'yes' if r['llm']['paramsOk'] else 'no'} | {'yes' if r['mock']['paramsOk'] else 'no'} |")
-    write("intent_english", {"summary": summary, "rows": rows}, "\n".join(md))
+    suffix = "" if config.LLM_REPO.endswith("1.5B-Instruct") else "_" + config.LLM_REPO.split("/")[-1]
+    write("intent_english" + suffix, {"summary": summary, "rows": rows}, "\n".join(md))
 
 
 # ----------------------------------------------------------------------------- text (translation + intent)

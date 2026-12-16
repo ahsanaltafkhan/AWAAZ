@@ -48,6 +48,23 @@ services\ai\.venv\Scripts\python.exe services\ai\scripts\download_models.py
 $env:AI_ENGINE='real'; docker compose up -d --build ai
 ```
 
+
+## Real speech (microphone)
+
+By default the AI service runs in mock mode (typed commands only). To use the microphone with the real
+models (MMS speech-to-text, NLLB translation, Qwen intent), run:
+
+```powershell
+powershell -ExecutionPolicy Bypass -File D:\Awaaz\scripts\start-speech.ps1
+```
+
+It starts MongoDB, Redis and Kafka, then the AI service on Windows in a separate window (port 8100), then the
+API and website pointed at it. The script is safe to run again: it never starts a second copy of the models.
+Low-memory mode: speech-to-text uses 8-bit weights and translation bfloat16, so the AI fits in about 7 GB next
+to Docker. (Plain bfloat16 speech-to-text was about 20x slower on this laptop's CPU, which has no native
+bfloat16.) Close other heavy programs first. Loading takes 2-3 minutes; a spoken command then takes about 15 s.
+To go back to mock mode: close the AI window and run `docker compose up -d`.
+
 ## Development without Docker for the apps
 
 ```powershell

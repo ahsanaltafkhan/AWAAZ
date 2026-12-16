@@ -16,6 +16,8 @@ MODELS = [
     ("shehzadkhalid04/balochi-english-v2", ["config.json", "generation_config.json", "model.safetensors", "source.spm", "target.spm", "tokenizer_config.json", "vocab.json"]),
     # Intent LLM, run with PyTorch. (The GGUF build for llama.cpp was tried first; the prebuilt
     # llama-cpp-python wheel needs AVX-512, which this laptop's i7-1255U does not have.)
+    # Smaller intent model for laptops with less free memory (AI_INTENT_MODEL), see README "Real speech".
+    ("Qwen/Qwen2.5-0.5B-Instruct", ["config.json", "generation_config.json", "model.safetensors", "tokenizer.json", "tokenizer_config.json", "vocab.json", "merges.txt", "LICENSE"]),
     ("Qwen/Qwen2.5-1.5B-Instruct", ["config.json", "generation_config.json", "model.safetensors", "tokenizer.json", "tokenizer_config.json", "vocab.json", "merges.txt", "LICENSE"]),
 ]
 lock = {}

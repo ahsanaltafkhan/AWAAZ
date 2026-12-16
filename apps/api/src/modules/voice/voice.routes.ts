@@ -13,7 +13,7 @@ import multer from 'multer';
 import { isValidObjectId, Types } from 'mongoose';
 import { z } from 'zod';
 import { config } from '../../config';
-import { getContext } from '../../platform/context';
+import { getContext, runWithContext } from '../../platform/context';
 import { AppError, Errors } from '../../platform/errors';
 import { parse } from '../../platform/validate';
 import { TOPICS, publish } from '../../platform/bus';
@@ -26,8 +26,13 @@ const AUDIO_TYPES = new Set(['audio/webm', 'audio/ogg', 'audio/wav', 'audio/x-wa
 
 const upload = multer({
   storage: multer.diskStorage({
-    destination: (_req, _file, cb) => {
-      const dir = path.join(config.AUDIO_DIR, getContext()!.tenantId!);
+    // The tenant is captured in audioUpload before the stream starts: busboy runs these callbacks
+    // in stream events, where the AsyncLocalStorage request context can be lost. Never throw here,
+    // a throw inside a stream callback crashes the whole process.
+    destination: (req, _file, cb) => {
+      const tenantId = (req as UploadRequest).uploadTenantId;
+      if (!tenantId) return cb(new AppError(401, 'TENANT_REQUIRED', 'No business context for upload'), '');
+      const dir = path.join(config.AUDIO_DIR, tenantId);
       fs.mkdir(dir, { recursive: true }, (err) => cb(err, dir));
     },
     filename: (_req, _file, cb) => cb(null, `${crypto.randomUUID()}.audio`),   // never the client's file name
@@ -39,15 +44,20 @@ const upload = multer({
     else cb(new AppError(415, 'AUDIO_TYPE_NOT_ALLOWED', 'Upload an audio recording'));
   },
 });
+type UploadRequest = Request & { uploadTenantId?: string };
 export function audioUpload(req: Request, res: Response, next: NextFunction) {
-  upload.single('audio')(req, res, (err: unknown) => {
+  const ctx = getContext();
+  if (!ctx?.tenantId) return next(new AppError(401, 'TENANT_REQUIRED', 'No business context for upload'));
+  (req as UploadRequest).uploadTenantId = ctx.tenantId;
+  // Re-enter the request context for everything after the upload (route handler, tenant-scoped queries).
+  upload.single('audio')(req, res, (err: unknown) => runWithContext(ctx, () => {
     if (err instanceof multer.MulterError) {
       return next(err.code === 'LIMIT_FILE_SIZE'
         ? new AppError(413, 'AUDIO_TOO_LARGE', `Recording is larger than ${Math.round(config.AUDIO_MAX_BYTES / 1024 / 1024)} MB`)
         : new AppError(400, 'BAD_UPLOAD', 'Invalid upload'));
     }
     next(err);
-  });
+  }));
 }
 
 const createSchema = z.object({
