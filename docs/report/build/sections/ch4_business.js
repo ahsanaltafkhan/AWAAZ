@@ -1,4 +1,4 @@
-// Sections 4.6 (invoices and payments) and 4.7 (other business modules), written from apps/api in Phase 4.
+// Sections 4.6 (invoices and payments) and 4.7 (other business modules), written from api in Phase 4.
 const { h2, h3, p, bullet, table, code } = require('../lib');
 
 exports.invoices = () => [

@@ -119,3 +119,36 @@ Newest entries at the bottom. Each entry: date, phase, what was done, decisions,
   (load_state_dict rejects quantized layers). Balochi translation model now loads on first use.
 * End to end through Docker with a real Urdu FLEURS recording: 14 s, transcript confidence 0.928, correctly
   rejected as UNRELATED. AI pytest 33/33.
+
+### 2026-12-19 — Simpler layout, scope clean-up
+* Folders flattened: apps/api -> api, apps/web -> web, services/ai -> ai, packages/contracts -> shared.
+  Empty infra/ and tests/ folders removed. Relative paths to the project root adjusted (api config, vitest,
+  Playwright, AI config and scripts); Docker build contexts and the schema mount updated.
+* Removed four debugging-only AI scripts (inspect_dataset, inspect_repo, find_models, smoke_real).
+* Removed every mention of a future mobile app or computer-vision service (code comments, ARCHITECTURE.md,
+  component diagram, report chapters 1, 2 and 7). The project is the AWT web application only.
+* Bug fixed: docker-compose used ${AI_SERVICE_URL}, which Compose also reads from .env (localhost:8000 for
+  running without Docker), so the API container could not reach the AI container. It now uses DOCKER_AI_URL.
+* Verified: AI pytest 33/33, API Vitest 197/197, both typechecks, all containers rebuilt and healthy,
+  Playwright end-to-end 1/1. Diagrams regenerated, report rebuilt (44 pages).
+
+### 2026-12-19 — Groq engine (AI_ENGINE=groq)
+* New engine ai/app/groq_engine.py: Whisper large-v3 (speech-to-text) and openai/gpt-oss-120b (translation,
+  intent) on Groq's free tier, through its OpenAI-compatible API with httpx. Audio is re-encoded to WAV in memory.
+  Confidence = exp(mean segment log-probability) x (1 - no-speech probability). Same intent prompt and
+  catalogue as the local model; the Node API still validates the JSON.
+* Balochi (not in Whisper) routes to the local MMS (8-bit) + Marian models, loaded on the first Balochi
+  command. NLLB is now also loaded lazily, so groq mode does not load it at all.
+* Errors: 429 -> AI_RATE_LIMITED, 401/403 -> AI_PROVIDER_AUTH, network -> AI_PROVIDER_UNREACHABLE.
+  Configured model names are checked against Groq's model list at start-up.
+* Docker: AI_ENGINE=groq builds the AI image with torch (for Balochi) and passes GROQ_* settings. Verified in
+  the container: Balochi speech model loads in 36 s on first use, then ~2 s per clip.
+* Tests: tests/test_groq_engine.py (11 tests, fake Groq server via httpx.MockTransport) and tests/conftest.py
+  (forces mock mode for all tests). AI pytest 44/44.
+* Not yet verified against the real Groq API: needs the user's free key.
+* Live test with the user's key: Urdu FLEURS recording end to end in 5 s (local: 14 s); Whisper misheard two
+  words that MMS got right. Typed commands in five languages: good translations in ~2 s, but the 6th request
+  hit Groq's limit. Headers show 100 requests/day and 8,000 tokens/minute per model; the ~3,500-token intent
+  prompt makes tokens/minute the binding limit. Fixes: translation on gpt-oss-20b (own quota), 429 with a reset
+  under 30 s is waited out, intent falls back to gpt-oss-20b when gpt-oss-120b's daily quota is used up.
+  AI pytest 47/47.

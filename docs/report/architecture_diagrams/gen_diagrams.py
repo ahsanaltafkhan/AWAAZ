@@ -83,7 +83,6 @@ def component():
     g.node('Clients', 20, 20, 230, 330, 'group')
     owner = g.node('<b>Owner web app</b><br>Next.js · voice-first<br>native script', 40, 60, 190, 70)
     cust = g.node('<b>Customer portal</b><br>Next.js', 40, 170, 190, 56)
-    g.node('<i>Future: Flutter app</i><br>same REST + Socket.IO', 40, 260, 190, 56, 'note')
     g.node('Node.js modular monolith (Express 5, TypeScript)', 300, 20, 440, 470, 'group')
     api = g.node('<b>REST API</b> /api/v1 — auth · tenancy · validation · business modules · reports', 320, 60, 400, 64, 'core')
     sock = g.node('<b>Socket.IO</b> — tenant-scoped rooms (owner status, customer notifications)', 320, 150, 400, 50, 'core')
@@ -112,7 +111,7 @@ def component():
 # 2. Frontend / backend structure ----------------------------------------------
 def frontend_backend():
     g = Diagram('frontend_backend')
-    g.node('apps/web (Next.js App Router)', 20, 20, 360, 420, 'group')
+    g.node('web (Next.js App Router)', 20, 20, 360, 420, 'group')
     y = 60
     for t in ['<b>Owner routes</b> /owner: home (mic, status, history, today), confirm sheet, records',
               '<b>Customer routes</b> /portal: invoices, payments, reminders, notifications',
@@ -121,7 +120,7 @@ def frontend_backend():
               '<b>Data layer</b> TanStack Query + typed API client + Socket.IO client',
               '<b>i18n</b> ur · pa(Shahmukhi) · ps · bal · sd · skr labels, RTL']:
         g.node(t, 40, y, 320, 54, 'client'); y += 62
-    g.node('apps/api (Express 5)', 440, 20, 560, 420, 'group')
+    g.node('api (Express 5)', 440, 20, 560, 420, 'group')
     g.node('<b>platform</b><br>config · logger(pino, requestId, phone mask) · errors · kafka · redis · socket · health · metrics', 460, 60, 520, 60, 'infra')
     g.node('<b>auth</b><br>OTP · JWT · RBAC', 460, 135, 160, 60, 'core')
     g.node('<b>tenancy</b><br>AsyncLocalStorage<br>Mongoose plugin', 640, 135, 160, 60, 'core')

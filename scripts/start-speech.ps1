@@ -25,7 +25,7 @@ if (Test-Ai) {
         Write-Host "AI models are still loading in their window; waiting..."
     } else {
         Write-Host "Starting the AI models in a new window (keep it open)..."
-        Start-Process powershell -ArgumentList '-NoExit', '-ExecutionPolicy', 'Bypass', '-File', "$root\services\ai\run.ps1", '-Half', '-Port', '8100'
+        Start-Process powershell -ArgumentList '-NoExit', '-ExecutionPolicy', 'Bypass', '-File', "$root\ai\run.ps1", '-Half', '-Port', '8100'
     }
     $deadline = (Get-Date).AddMinutes(10)
     do {
@@ -38,6 +38,6 @@ if (Test-Ai) {
 
 # 3. API and website, pointed at the real AI.
 Write-Host "Starting the API and website..."
-$env:AI_SERVICE_URL = 'http://host.docker.internal:8100'
+$env:DOCKER_AI_URL = 'http://host.docker.internal:8100'   # not AI_SERVICE_URL: .env sets that one for running without Docker
 docker compose up -d --wait --no-deps api web; Stop-OnError "starting the API/website"
 Write-Host "Ready: open http://localhost:3000 (the first voice command is slow while the models warm up)." -ForegroundColor Green

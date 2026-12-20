@@ -24,10 +24,10 @@ Anything marked **VERIFY** is an assumption to be tested before it is written in
 
 Why this shape (viva notes):
 * **Modular monolith**: one Node codebase, one deployable image, modules with clear folders. Workers run the same code with a different entry point (`node dist/workers/executor.js`). This gives Kafka consumer groups without the cost of real microservices.
-* **AI behind HTTP**: the Node side only knows a `SpeechPipelineClient` interface. The Python service can be swapped (a future CV service is added the same way) without touching business logic.
-* **API-first**: the web app has no business rules; a future Flutter app uses the same REST + Socket.IO contracts.
+* **AI behind HTTP**: the Node side only knows a `SpeechPipelineClient` interface. The Python service can be swapped without touching business logic.
+* **API-first**: the web app has no business rules; everything goes through the REST + Socket.IO API.
 
-## 2. Node modules (`apps/api/src/modules/*`)
+## 2. Node modules (`api/src/modules/*`)
 
 | Module | Responsibility |
 |---|---|
@@ -133,7 +133,7 @@ Query actions (read-only, answered directly): `customer.search`, `supplier.searc
 Non-executable outcomes: `clarify` (missing field), `unsupported` ("I cannot do this yet", logged), `unrelated`, `low_confidence` (ask to repeat).
 Corrections ("no, make it 6,000") are resolved by the interpreter into the final value within one utterance; a follow-up utterance while a pending action exists is interpreted with that action as context and replaces it.
 
-The full JSON Schemas live in `apps/api/src/modules/actions/schemas/*.json` (single source of truth, also exported to the report and served at `GET /api/v1/actions/catalogue`).
+The full JSON Schemas live in `api/src/modules/actions/schemas/*.json` (single source of truth, also exported to the report and served at `GET /api/v1/actions/catalogue`).
 
 ## 11. REST API (v1, all JSON, prefix `/api/v1`)
 

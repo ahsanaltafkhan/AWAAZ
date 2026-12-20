@@ -11,14 +11,14 @@ const LANG = { ur: 'Urdu', pa: 'Punjabi', ps: 'Pashto', bal: 'Balochi', sd: 'Sin
 
 exports.stages = () => [
   h2('The four stages'),
-  p('A voice command passes through four stages. The first three run in the Python AI service (services/ai), which is stateless and has no database access. The fourth runs in the Node.js API, which owns every business rule.'),
+  p('A voice command passes through four stages. The first three run in the Python AI service (ai), which is stateless and has no database access. The fourth runs in the Node.js API, which owns every business rule.'),
   ...table(['Stage', 'Where', 'What it does', 'Implementation'], [
     ['1. Speech-to-text', 'AI service', 'Audio in the owner\'s language → native-script transcript and a confidence score', 'MMS-1b-all with the language\'s adapter; audio decoded in memory with PyAV (16 kHz mono); confidence = mean top probability of non-blank CTC frames'],
     ['2. Translation', 'AI service', 'Transcript → English', 'NLLB-200 (Urdu, Punjabi, Pashto, Sindhi); Marian model fine-tuned on Balochi'],
     ['3. Intent extraction', 'AI service', 'English → {"actions": [...]} following the action catalogue', 'Qwen2.5-1.5B-Instruct (PyTorch, CPU, greedy decoding). Prompt generated from the catalogue\'s JSON Schema'],
     ['4. Strict validation', 'Node API', 'Accepts only exact catalogue shapes; checks every value', 'validateIntent() in modules/voice/catalogue.ts; then resolve() turns names into records and decides what to ask'],
   ], [1.4, 1, 2.6, 3.6], 'The four stages of the voice pipeline'),
-  p('The action catalogue is written once, in the Node API. A script (npm run export:catalogue) exports it as packages/contracts/intent.schema.json. The AI service builds its prompt from that file, so the model is never told about an action that the API cannot validate and execute.'),
+  p('The action catalogue is written once, in the Node API. A script (npm run export:catalogue) exports it as shared/intent.schema.json. The AI service builds its prompt from that file, so the model is never told about an action that the API cannot validate and execute.'),
   p('The LLM\'s output is never trusted: the API checks everything. It rejects unknown action types, unknown or extra fields (including "__proto__" and Mongo operators such as "$where"), wrong JSON types, more than five actions, and anything that is not an object. These cases are unit-tested in tests/unit/catalogue.test.ts. The AI output is stored as data (intentRaw) for audit, and only the validated, resolved copy can reach the executor.'),
 ];
 
@@ -42,7 +42,7 @@ exports.handling = () => [
 ];
 
 exports.catalogue = () => {
-  const s = readJson('packages/contracts/intent.schema.json');
+  const s = readJson('shared/intent.schema.json');
   if (!s) return [h2('Action catalogue and JSON schemas'), pending('run npm run export:catalogue')];
   const rows = s.properties.actions.items.anyOf.map((v) => {
     const t = v.properties.type.const;
@@ -55,19 +55,19 @@ exports.catalogue = () => {
   return [
     h2('Action catalogue and JSON schemas'),
     p(`The catalogue has ${rows.length} action types: ${rows.filter((r) => r[1] === 'change').length} business changes (always confirmed), ${rows.filter((r) => r[1] === 'query').length} read-only questions and 2 non-executable outcomes. Each has an implementation and an API test in tests/api/voice.test.ts ("every catalogue action works by voice").`),
-    ...table(['Action', 'Kind', 'Meaning', 'Parameters (all nullable in the AI schema)'], rows, [1.8, 0.8, 2.4, 3.8], 'Action catalogue (generated from packages/contracts/intent.schema.json)'),
+    ...table(['Action', 'Kind', 'Meaning', 'Parameters (all nullable in the AI schema)'], rows, [1.8, 0.8, 2.4, 3.8], 'Action catalogue (generated from shared/intent.schema.json)'),
     p('Required parameters are enforced by the API, not by the JSON Schema: the model must send every parameter, using null for anything the owner did not say. A null required value becomes a clarification question instead of a guess. The schema entry for payment.record shows the pattern:'),
     ...code(JSON.stringify(s.properties.actions.items.anyOf.find((v) => v.properties.type.const === 'payment.record'), null, 1).split('\n').slice(0, 24).join('\n')),
   ];
 };
 
 exports.models = () => {
-  const lock = readJson('services/ai/models_lock.json');
+  const lock = readJson('ai/models_lock.json');
   const sup = readJson('docs/report/references/language_support.json');
   const out = [h2('Model selection, versions and licences')];
   if (!lock) return [...out, pending('download models')];
-  const role = { 'facebook/mms-1b-all': 'Speech-to-text (5 adapters)', 'facebook/nllb-200-distilled-600M': 'Translation ur/pa/ps/sd → en', 'shehzadkhalid04/balochi-english-v2': 'Translation bal → en', 'Qwen/Qwen2.5-1.5B-Instruct': 'Intent extraction (PyTorch, bfloat16)' };
-  out.push(...table(['Model (Hugging Face)', 'Revision', 'Licence', 'Role'], Object.entries(lock).map(([k, v]) => [k, v.revision.slice(0, 12), v.license, role[k] ?? '']), [3, 1.4, 1.2, 2.6], 'Models actually used, pinned to exact revisions (services/ai/models_lock.json)'));
+  const role = { 'facebook/mms-1b-all': 'Speech-to-text (5 adapters)', 'facebook/nllb-200-distilled-600M': 'Translation ur/pa/ps/sd → en', 'shehzadkhalid04/balochi-english-v2': 'Translation bal → en', 'Qwen/Qwen2.5-1.5B-Instruct': 'Intent extraction (PyTorch, bfloat16)', 'Qwen/Qwen2.5-0.5B-Instruct': 'Smaller intent model: evaluated, rejected (19/40)' };
+  out.push(...table(['Model (Hugging Face)', 'Revision', 'Licence', 'Role'], Object.entries(lock).map(([k, v]) => [k, v.revision.slice(0, 12), v.license, role[k] ?? '']), [3, 1.4, 1.2, 2.6], 'Models actually used, pinned to exact revisions (ai/models_lock.json)'));
   out.push(p('All models are free and open, run locally on the CPU and need no paid API. MMS-1b-all and NLLB-200 are CC-BY-NC-4.0 (non-commercial), which fits an academic project; a commercial product would have to replace them. Software: torch 2.15.0 (CPU), transformers 5.27.1, PyAV 19.1.0, FastAPI 0.168.1. The models take about 7.9 GB on D: in the Hugging Face cache (models evaluated but not used are included in that figure).'));
   if (sup) {
     const names = { 'mms-1b-all (ASR)': 'MMS-1b-all (speech)', 'whisper (ASR)': 'Whisper (speech)', 'nllb-200 (MT)': 'NLLB-200 (translation)' };
@@ -84,7 +84,7 @@ exports.evaluation = () => {
   const text = readJson(`${dir}/text_pipeline.json`);
   const stt = readJson(`${dir}/stt_fleurs.json`);
   const audio = readJson(`${dir}/audio_e2e.json`);
-  const out = [h2('Per-language evaluation'), p('Evaluation runs with services/ai/scripts/evaluate.py, and the tables below are generated from its output files. There are four parts: intent robustness on 30 English paraphrases, translation and intent on 10 typed commands per language, speech recognition on public FLEURS recordings, and the full pipeline on recorded commands.')];
+  const out = [h2('Per-language evaluation'), p('Evaluation runs with ai/scripts/evaluate.py, and the tables below are generated from its output files. There are four parts: intent robustness on 30 English paraphrases, translation and intent on 10 typed commands per language, speech recognition on public FLEURS recordings, and the full pipeline on recorded commands.')];
   if (intent) {
     const s = intent.summary; const n = s.cases;
     out.push(...table(['Engine', 'Correct action types', 'Types and key parameters'], [
@@ -106,7 +106,7 @@ exports.evaluation = () => {
   if (audio && audio.rows.length) {
     const rows = ['ur', 'pa', 'ps', 'sd', 'bal'].map((l) => { const rs = audio.rows.filter((r) => r.lang === l); return rs.length ? [LANG[l], rs.length, (rs.reduce((a, r) => a + r.wer, 0) / rs.length).toFixed(2), `${rs.filter((r) => r.typeOk).length}/${rs.length}`, `${rs.filter((r) => r.paramsOk).length}/${rs.length}`] : [LANG[l], 0, '—', '—', '—']; });
     out.push(...table(['Language', 'Recordings', 'WER', 'Correct types', 'Types + parameters'], rows, [1.6, 1.2, 1, 1.4, 1.6], 'End-to-end on recorded commands'));
-  } else out.push(pending('recorded commands: at least 10 per language, read aloud by native speakers (services/ai/eval/recordings/<lang>/c01..c10), then evaluate.py audio'));
+  } else out.push(pending('recorded commands: at least 10 per language, read aloud by native speakers (ai/eval/recordings/<lang>/c01..c10), then evaluate.py audio'));
   return out;
 };
 
@@ -114,6 +114,18 @@ exports.mock = () => [
   h2('Mock mode'),
   p('With AI_ENGINE=mock (or .\\run.ps1 -Mock), the AI service needs no models, no GPU and no internet. Text injection replaces speech recognition. Translation uses a phrasebook of the demo sentences in each language, with English passed through unchanged. Intent uses a rule-based parser covering the common phrasings of every action. The response has the same shape as the real engine\'s, so the API cannot tell them apart. The Node tests go one step further and replace the AI client with a scripted fake, which is how the tests feed the API deliberately broken AI output.'),
   p('Text injection is controlled by VOICE_TEXT_INPUT, which is on by default for development and the automated tests. The owner interface itself only records audio.'),
+];
+
+exports.groq = () => [
+  h2('Groq engine (hosted free tier)'),
+  p('The local models need about 7 GB of memory and several minutes to load on the development laptop, and its CPU has no native bfloat16 support. The service therefore has a third engine, AI_ENGINE=groq, which runs the same stages on Groq\'s free tier. The assignment allows free tiers, and Groq hosts open-weight models behind an OpenAI-compatible API, so no paid service is used. The API key is read from GROQ_API_KEY in .env and never leaves the AI service.'),
+  ...table(['Stage', 'Model (Groq)', 'Licence of the model', 'Notes'], [
+    ['Speech-to-text', 'whisper-large-v3', 'MIT', 'Urdu, Punjabi, Pashto, Sindhi; confidence from segment log-probabilities'],
+    ['Translation', 'openai/gpt-oss-20b', 'Apache-2.0', 'Prompted to translate faithfully and keep names and amounts'],
+    ['Intent', 'openai/gpt-oss-120b (fallback gpt-oss-20b)', 'Apache-2.0', 'Same prompt and catalogue as the local Qwen model'],
+    ['Balochi (all stages but intent)', 'local MMS-1b-all + Marian', 'CC-BY-NC-4.0 / Apache-2.0', 'Whisper has no Balochi; loaded on the first Balochi command'],
+  ], [1.6, 1.8, 1.4, 3.2], 'Groq engine: hosted models and the local fallback for Balochi'),
+  p('Model names are configurable (GROQ_STT_MODEL, GROQ_LLM_MODEL) and checked against Groq\'s model list at start-up, so a retired model fails at once rather than on the first command. A used-up free quota (HTTP 429), a wrong key or a network failure becomes a clear message for the owner (AI_RATE_LIMITED, AI_PROVIDER_AUTH, AI_PROVIDER_UNREACHABLE). The Node API validates the JSON exactly as before. Free-tier limits measured on the project account (December 2026, from Groq\'s x-ratelimit headers): 100 requests per day and 8,000 tokens per minute per model. The intent prompt (catalogue and examples) is about 3,500 tokens, so the per-minute token limit is reached first. Translation therefore uses a second model with its own quota, a 429 with a short reset time is waited out (up to 30 s) instead of failing, and intent falls back to gpt-oss-20b when the main model\'s daily quota is used up. About 100 commands a day fit. Limitation: quotas are set by Groq and can change; the local and mock engines remain available offline. Tests: ai/tests/test_groq_engine.py runs the engine against a fake Groq server (no key or internet needed).'),
 ];
 
 exports.audioUpload = () => [

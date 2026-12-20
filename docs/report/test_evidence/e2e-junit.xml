@@ -1,6 +1,6 @@
-<testsuites id="" name="" tests="1" failures="0" skipped="0" errors="0" time="8.641135">
-<testsuite name="owner-voice-invoice.spec.ts" timestamp="2026-12-16T13:38:34.775Z" hostname="" tests="1" failures="0" skipped="0" time="7.634" errors="0">
-<testcase name="owner: login → onboarding → mock voice command → confirm → invoice; customer sees it live" classname="owner-voice-invoice.spec.ts" time="7.634">
+<testsuites id="" name="" tests="1" failures="0" skipped="0" errors="0" time="8.371681999999998">
+<testsuite name="owner-voice-invoice.spec.ts" timestamp="2026-12-19T16:45:05.971Z" hostname="" tests="1" failures="0" skipped="0" time="7.329" errors="0">
+<testcase name="owner: login → onboarding → mock voice command → confirm → invoice; customer sees it live" classname="owner-voice-invoice.spec.ts" time="7.329">
 </testcase>
 </testsuite>
 </testsuites>

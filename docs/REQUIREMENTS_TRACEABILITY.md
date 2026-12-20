@@ -13,9 +13,9 @@ A row is "Done" only when the code, a passing test and the screenshot/evidence a
 | T1-2b | Stage b: translation to English | ai translate.py (NLLB-200; Marian for Balochi) | Implemented (Balochi quality weak, see 3.5) | language_eval/text_pipeline | – | 3.1, 3.5 |
 | T1-2c | Stage c: intent → one or more structured actions (JSON) | ai intent.py (Qwen2.5-1.5B-Instruct) | Implemented | language_eval/intent_english | – | 3.1, 3.5 |
 | T1-2d | Stage d: strict JSON-schema validation | api voice/catalogue.ts validateIntent | Implemented | Pass — unit/catalogue.test.ts (26) | – | 3.1, 3.3 |
-| T1-3 | Free/open-source only; name, version, licence, justification recorded | services/ai/models_lock.json | Implemented | – | – | 3.4 |
+| T1-3 | Free/open-source only; name, version, licence, justification recorded | ai/models_lock.json | Implemented | – | – | 3.4 |
 | T1-4 | Mock/fallback mode (text injection) | ai mock.py (AI_ENGINE=mock), api VOICE_TEXT_INPUT | Implemented | Pass — test_mock_engine.py (33) | – | 3.6 |
-| T1-5 | Own action catalogue with parameters + JSON schema, documented | api voice/catalogue.ts → packages/contracts/intent.schema.json | Implemented (26 types) | Pass — every action by voice (voice.test.ts) | – | 3.3 |
+| T1-5 | Own action catalogue with parameters + JSON schema, documented | api voice/catalogue.ts → shared/intent.schema.json | Implemented (26 types) | Pass — every action by voice (voice.test.ts) | – | 3.3 |
 | T1-6 | Open-ended speech: paraphrase, multi-action, corrections, questions, unrelated/impossible | ai intent, api resolver | Implemented | voice.test.ts; intent_english eval | – | 3.2 |
 | T1-7 | Never execute model output directly; catalogue + schema + confirm; honest "cannot do yet" + log | api catalogue, resolver, executor, PendingAction | Implemented | Pass — invalid AI output never executes; double-confirm test | – | 3.2 |
 | T1-8 | Failure cases: unclear audio, low confidence, unsupported, missing details → ask | api pipeline/resolver | Implemented | Pass — voice.test.ts | – | 3.2 |
@@ -39,7 +39,7 @@ A row is "Done" only when the code, a passing test and the screenshot/evidence a
 | T4-5 | Mongo indexes with EXPLAIN; no N+1 in invoice list | api models, scripts/explain.ts | Implemented | Pass — N+1 test counts 1 command | performance_evidence/explain.md, explain.json | 6.2, 4.6 |
 | T4-6 | Socket.IO tenant rooms: command status + customer notifications | platform/realtime.ts | Implemented (API + web) | Pass — realtime.test.ts (no token, rooms, join refused) | docs/report/screenshots/08_customer_live_notification.png | 4.x |
 | T5-1 | Unit tests (intent validation, tenant plugin); Supertest for auth + every action; tenant-isolation script ≥ 5 checks | api tests, ai tests | Implemented | API 196/196, AI 33/33 | test_evidence/api-junit.xml | 6.5 |
-| T5-2 | Playwright E2E: login, mock-audio command, confirm, see invoice | apps/web/e2e/owner-voice-invoice.spec.ts | Implemented | Pass — e2e-junit.xml | test_evidence/e2e-junit.xml, screenshots 01–12 | 6.5 |
+| T5-2 | Playwright E2E: login, mock-audio command, confirm, see invoice | web/e2e/owner-voice-invoice.spec.ts | Implemented | Pass — e2e-junit.xml | test_evidence/e2e-junit.xml, screenshots 01–12 | 6.5 |
 | T5-3 | Structured logs; request id across API and Kafka; no personal data | api platform/logger | Implemented (request id in HTTP logs, eventId/tenantId on every Kafka message, audit log) | Pass — security.test.ts (request id) | logs/phase3_server_smoke.log | 7.1 |
 | T5-X | Marking scheme also names: metrics, CI, one-command start | docker-compose.yml (6 services), /health, /ready, Server-Timing | One-command start implemented and verified; no CI (local repo only) | compose up healthy; load test | performance_evidence/load_test.md | 7 |
 | T6-1 | Report: A4, title page, TOC, numbered headings, captions, page numbers, references, 25–40 pages, required structure 1–8 | docs/report | Complete except student details on title page | – | – | all |

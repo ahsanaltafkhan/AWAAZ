@@ -61,27 +61,32 @@ services:
 
   ai:
     build:
-      context: ./services/ai
+      context: ./ai
       args: { AI_ENGINE: "${AI_ENGINE:-mock}" }
     environment:
       AI_ENGINE: "${AI_ENGINE:-mock}"
       AI_SERVICE_TOKEN: "${AI_SERVICE_TOKEN}"
+      GROQ_API_KEY: "${GROQ_API_KEY:-}"            # AI_ENGINE=groq only
+      GROQ_STT_MODEL: "${GROQ_STT_MODEL:-whisper-large-v3}"
+      GROQ_LLM_MODEL: "${GROQ_LLM_MODEL:-openai/gpt-oss-120b}"            # intent
+      GROQ_TRANSLATE_MODEL: "${GROQ_TRANSLATE_MODEL:-openai/gpt-oss-20b}"
+      GROQ_INTENT_FALLBACK: "${GROQ_INTENT_FALLBACK:-openai/gpt-oss-20b}"
       AI_INTENT_SCHEMA: /srv/contracts/intent.schema.json
     volumes:
-      - ./packages/contracts:/srv/contracts:ro
+      - ./shared:/srv/contracts:ro
       - "${HF_CACHE:-./.cache/huggingface}:/models:ro"     # model weights (real engine only), read-only
     ports: ["127.0.0.1:8000:8000"]
     restart: unless-stopped
 
   api:
-    build: ./apps/api
+    build: ./api
     env_file: .env
     environment:
       NODE_ENV: production             # OTP "SMS" is simulated: codes are printed to `docker compose logs api`
       MONGO_URL: mongodb://mongo:27017/awaaz?directConnection=true
       REDIS_URL: redis://redis:6379
       KAFKA_BROKERS: kafka:9092
-      AI_SERVICE_URL: "${AI_SERVICE_URL:-http://ai:8000}"   # real speech: http://host.docker.internal:8100 (AI on Windows, see README)
+      AI_SERVICE_URL: "${DOCKER_AI_URL:-http://ai:8000}"   # real speech: http://host.docker.internal:8100 (AI on Windows, see README)
       CORS_ORIGINS: http://localhost:3000
       AUDIO_DIR: /srv/data/audio
       RATE_LIMIT_PER_MIN: "${RATE_LIMIT_PER_MIN:-300}"
@@ -95,7 +100,7 @@ services:
 
   web:
     build:
-      context: ./apps/web
+      context: ./web
       args: { NEXT_PUBLIC_API_URL: "http://localhost:4000" }
     ports: ["127.0.0.1:3000:3000"]
     depends_on: [api]

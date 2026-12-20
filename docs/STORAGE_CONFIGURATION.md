@@ -30,7 +30,7 @@ Audit date: 2026-12-16.
 | Node dependencies | `D:\Awaaz\**\node_modules` | installed in-project |
 | npm cache | `D:\npm-cache` | pre-existing `npm config get cache` value |
 | pip cache | `D:\Awaaz\.cache\pip` | user env var `PIP_CACHE_DIR` |
-| Python virtual env | `D:\Awaaz\services\ai\.venv` | created in-project |
+| Python virtual env | `D:\Awaaz\ai\.venv` | created in-project |
 | Hugging Face models | `D:\Awaaz\.cache\huggingface` | user env var `HF_HOME` |
 | PyTorch hub cache | `D:\Awaaz\.cache\torch` | user env var `TORCH_HOME` |
 | Playwright browsers | `D:\Awaaz\.cache\playwright` | user env var `PLAYWRIGHT_BROWSERS_PATH` |

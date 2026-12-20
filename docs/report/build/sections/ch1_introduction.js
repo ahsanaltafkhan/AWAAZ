@@ -12,7 +12,7 @@ module.exports = () => [
   bullet('Strict multi-tenant isolation in a shared MongoDB database, OTP and JWT authentication, and security hardening.'),
   bullet('Event streaming with Apache Kafka, caching with Redis and real-time updates with Socket.IO.'),
   bullet('Automated tests, structured logging and one-command deployment with Docker Compose.'),
-  p('Out of scope: real SMS or WhatsApp delivery (simulated in-app), native mobile apps and computer-vision features. The backend is API-first so that a mobile client or another AI service can be added later without changing business logic.'),
+  p('Out of scope: real SMS or WhatsApp delivery, which is simulated inside the app as the assignment requires.'),
   h2('Functional requirements'),
   ...table(['ID', 'Requirement'], [
     ['FR-1', 'Owner and customer log in with a phone number and a 6-digit one-time code.'],

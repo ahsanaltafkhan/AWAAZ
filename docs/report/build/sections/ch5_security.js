@@ -1,4 +1,4 @@
-// Chapter 5 sections 5.1–5.3: written from the implemented code (apps/api/src) in Phase 3.
+// Chapter 5 sections 5.1–5.3: written from the implemented code (api/src) in Phase 3.
 const { h2, h3, p, bullet, table, code } = require('../lib');
 
 module.exports = () => [
@@ -30,7 +30,7 @@ export class ConsoleOtpSender implements OtpSender {
   p('Role-based access control is a small middleware, requireRole(\'owner\'), placed in front of every owner router. Customers receive 403 on owner endpoints; the customer portal routes (Phase 7) require the customer role.'),
 
   h2('Tenant isolation design'),
-  p('All businesses share one MongoDB database. Every tenant-owned collection has a tenantId field, and isolation is enforced in exactly one place: a Mongoose plugin (apps/api/src/modules/tenancy/tenantPlugin.ts) applied to every tenant-owned schema. Business code never passes a tenant id; it cannot forget to filter, because the plugin filters for it.'),
+  p('All businesses share one MongoDB database. Every tenant-owned collection has a tenantId field, and isolation is enforced in exactly one place: a Mongoose plugin (api/src/modules/tenancy/tenantPlugin.ts) applied to every tenant-owned schema. Business code never passes a tenant id; it cannot forget to filter, because the plugin filters for it.'),
   ...numberedList([
     'authenticate verifies the JWT and writes { userId, role, tenantId } into an AsyncLocalStorage context. The tenant id comes only from the verified token; a tenantId in a body, query string or header is never read, and zod schemas strip unknown fields.',
     'For every query, update, delete, count and aggregate, the plugin adds { tenantId: ctx.tenantId } to the filter (or a $match stage at the start of the pipeline).',

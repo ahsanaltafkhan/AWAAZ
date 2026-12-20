@@ -10,12 +10,12 @@ The full report is `docs/report/Awaaz_AWT_Project_Report.docx`.
 
 ## Architecture in one paragraph
 
-`apps/web` (Next.js, React, TypeScript, Tailwind, TanStack Query) talks to `apps/api` (Node 22,
+`web` (Next.js, React, TypeScript, Tailwind, TanStack Query) talks to `api` (Node 22,
 Express 5, Socket.IO, Mongoose) over REST and a WebSocket. The API is a modular monolith: it owns
 authentication (phone + OTP, JWT), tenant isolation, validation, business rules and execution.
 Voice commands flow through Kafka (`voice.command.received` → pipeline worker → `command.interpreted`
 → owner confirms → `command.confirmed` → executor → `domain.events` → notification, audit, cache and
-realtime consumers; failures go to `awaaz.dlq`). `services/ai` (Python FastAPI) only does speech-to-text,
+realtime consumers; failures go to `awaaz.dlq`). `ai` (Python FastAPI) only does speech-to-text,
 translation and intent extraction; it never touches the database. MongoDB (replica set, for
 transactions) stores the data, Redis caches the dashboard tiles.
 
@@ -44,7 +44,7 @@ Open http://localhost:3000.
 Real models (about 6 GB RAM, CPU, models downloaded once to `.cache/huggingface`):
 
 ```powershell
-services\ai\.venv\Scripts\python.exe services\ai\scripts\download_models.py
+ai\.venv\Scripts\python.exe ai\scripts\download_models.py
 $env:AI_ENGINE='real'; docker compose up -d --build ai
 ```
 
@@ -65,21 +65,43 @@ to Docker. (Plain bfloat16 speech-to-text was about 20x slower on this laptop's 
 bfloat16.) Close other heavy programs first. Loading takes 2-3 minutes; a spoken command then takes about 15 s.
 To go back to mock mode: close the AI window and run `docker compose up -d`.
 
+## Speech with Groq (free tier, light on memory)
+
+Instead of loading the models on this computer, the AI service can call Groq's free tier: Whisper large-v3 for
+speech-to-text, gpt-oss-20b for translation and gpt-oss-120b for intent. Balochi still uses the local models (Whisper has no
+Balochi); they load only when a Balochi command first arrives.
+
+1. Create a free key at https://console.groq.com (no card needed).
+2. Add two lines to `D:\Awaaz\.env`:
+   ```
+   AI_ENGINE=groq
+   GROQ_API_KEY=<your key>
+   ```
+3. Start everything (the first build takes a few minutes):
+   ```powershell
+   cd D:\Awaaz; docker compose up -d --build --wait
+   ```
+4. Open http://localhost:3000 and use the microphone. A command takes a few seconds.
+
+Free tier (measured December 2026): 100 requests a day and 8,000 tokens a minute per model, so about 100
+commands a day. Short per-minute limits are waited out automatically; if the daily quota is used up, the owner
+sees "the free limit of the online speech service is used up". To go back: set `AI_ENGINE=mock` (or remove the line) and run step 3 again.
+
 ## Development without Docker for the apps
 
 ```powershell
 docker compose up -d mongo redis kafka
-cd apps\api; npm install; npm run dev          # http://localhost:4000
-services\ai\run.ps1 -Mock                      # or services\ai\run.ps1 for real models
-cd apps\web; npm install; npm run dev          # http://localhost:3000
+cd api; npm install; npm run dev          # http://localhost:4000
+ai\run.ps1 -Mock                      # or ai\run.ps1 for real models
+cd web; npm install; npm run dev          # http://localhost:3000
 ```
 
 ## Tests
 
 ```powershell
-cd apps\api; npm test                          # Vitest + Supertest (unit, API, tenant isolation, Kafka, Redis, Socket.IO)
-cd services\ai; .venv\Scripts\python.exe -m pytest
-cd apps\web; npx playwright test               # end to end, needs the stack running
+cd api; npm test                          # Vitest + Supertest (unit, API, tenant isolation, Kafka, Redis, Socket.IO)
+cd ai; .venv\Scripts\python.exe -m pytest
+cd web; npx playwright test               # end to end, needs the stack running
 ```
 
 Evidence (JUnit files, evaluation tables, ZAP reports, screenshots) is in `docs/report/`.
@@ -88,14 +110,16 @@ Evidence (JUnit files, evaluation tables, ZAP reports, screenshots) is in `docs/
 
 | Path | What |
 |---|---|
-| `apps/api` | REST API, Socket.IO, Kafka producers/consumers, business modules |
-| `apps/web` | Owner app (voice-first, native script, RTL) and customer portal |
-| `services/ai` | FastAPI: speech-to-text (MMS), translation (NLLB / Marian), intent (Qwen2.5-1.5B) |
-| `packages/contracts` | Intent JSON schema generated from the action catalogue |
+| `api` | REST API, Socket.IO, Kafka producers/consumers, business modules |
+| `web` | Owner app (voice-first, native script, RTL) and customer portal |
+| `ai` | FastAPI: speech-to-text, translation, intent. Engines: local models (MMS, NLLB / Marian, Qwen2.5-1.5B), Groq free tier, or mock |
+| `shared` | Intent JSON schema generated from the action catalogue |
 | `docs` | Report, diagrams, design system, storage notes, development log, traceability matrix |
+| `scripts` | `start-speech.ps1`: start everything with the real speech models |
+| `data` | Uploaded audio while it is processed (deleted afterwards; not in Git) |
 
 ## Licences of the AI models
 
 facebook/mms-1b-all and facebook/nllb-200-distilled-600M are CC-BY-NC-4.0 (non-commercial use only,
 which this academic project is). Qwen/Qwen2.5-1.5B-Instruct and shehzadkhalid04/balochi-english-v2
-are Apache-2.0. Exact revisions are pinned in `services/ai/models_lock.json`.
+are Apache-2.0. Exact revisions are pinned in `ai/models_lock.json`.

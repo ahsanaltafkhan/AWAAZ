@@ -6,7 +6,7 @@ const A = 'architecture_diagrams/';
 module.exports = () => [
   h1('System Architecture'),
   h2('Architectural overview'),
-  p('Awaaz Business is a modular monolith in Node.js (Express 5, TypeScript) with a separate Python FastAPI service for the AI stages and background workers that consume Apache Kafka topics. The Next.js web client talks to the API over REST and Socket.IO only, so a future mobile client can reuse the same contracts.'),
+  p('Awaaz Business is a modular monolith in Node.js (Express 5, TypeScript) with a separate Python FastAPI service for the AI stages and background workers that consume Apache Kafka topics. The Next.js web client talks to the API over REST and Socket.IO only and holds no business rules.'),
   ...figure(A + 'component_architecture.png', 'Component architecture', 5.2),
   h2('Frontend and backend architecture'),
   ...figure(A + 'frontend_backend.png', 'Frontend and backend module structure', 5.2),
@@ -28,6 +28,7 @@ module.exports = () => [
   ...require('./ch3_ai').models(),
   ...require('./ch3_ai').evaluation(),
   ...require('./ch3_ai').mock(),
+  ...require('./ch3_ai').groq(),
 
   h1('Implementation'),
   ...require('./ch4_stack')(),

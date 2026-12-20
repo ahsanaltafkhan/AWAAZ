@@ -5,7 +5,7 @@ const path = require('path');
 // Versions are read from the installed packages, so the table always matches what actually runs.
 function ver(pkg) {
   try {
-    const dir = path.join(__dirname, '../../../../apps/api/node_modules', pkg, 'package.json');
+    const dir = path.join(__dirname, '../../../../api/node_modules', pkg, 'package.json');
     return JSON.parse(fs.readFileSync(dir, 'utf8')).version;
   } catch { return 'n/a'; }
 }
@@ -26,11 +26,14 @@ module.exports = () => [
     ['Tests', 'Vitest / Supertest', `${ver('vitest')} / ${ver('supertest')}`],
   ], [1.5, 3, 2], 'Backend technology stack'),
   ...code(`D:\\Awaaz
-├── apps/api/src
-│   ├── platform/      config, context (AsyncLocalStorage), logger, errors, security, redis, db, health
-│   └── modules/       auth, tenancy, businesses, users, customers, ... (one folder per module)
-├── apps/web           Next.js client (Phase 7)
-├── services/ai        Python FastAPI AI service (Phase 5)
-├── docs/              architecture, design system, report, evidence
+├── api/          Node.js API (Express 5, TypeScript)
+│   ├── src/platform/   config, context (AsyncLocalStorage), logger, errors, security, redis, db, Kafka bus
+│   ├── src/modules/    auth, tenancy, customers, invoices, voice, ... (one folder per module)
+│   └── tests/          Vitest + Supertest
+├── web/          Next.js owner app and customer portal (+ Playwright test in e2e/)
+├── ai/           Python FastAPI service: speech-to-text, translation, intent
+├── shared/       intent.schema.json (the JSON schema both api and ai use)
+├── scripts/      start-speech.ps1 (start the app with real speech)
+├── docs/         architecture, design system, report and evidence
 └── docker-compose.yml`),
 ];

@@ -24,7 +24,7 @@ function mdTables(md) {
 
 exports.ownerScreens = () => [
   h2('Design system and owner interface'),
-  p('The interface follows the supplied Dribbble reference: a cool grey canvas with one large rounded frame, white cards with very soft shadows, big thin numerals with small grey units, a left navigation rail with a black circular active icon, and a single saturated orange accent. In Awaaz the orange is reserved for the voice (the microphone and "waiting for your confirmation"), black is the primary action (Confirm) and diagonal hatching marks money that is still pending. The tokens live in one Tailwind theme (apps/web/src/app/globals.css) and every screen is built from the same components (Card, Button, Pill, BigNumber, StatusBadge, MicButton, CommandCard, EmptyState, Skeleton, ErrorNote).'),
+  p('The interface follows the supplied Dribbble reference: a cool grey canvas with one large rounded frame, white cards with very soft shadows, big thin numerals with small grey units, a left navigation rail with a black circular active icon, and a single saturated orange accent. In Awaaz the orange is reserved for the voice (the microphone and "waiting for your confirmation"), black is the primary action (Confirm) and diagonal hatching marks money that is still pending. The tokens live in one Tailwind theme (web/src/app/globals.css) and every screen is built from the same components (Card, Button, Pill, BigNumber, StatusBadge, MicButton, CommandCard, EmptyState, Skeleton, ErrorNote).'),
   p('The owner side is right-to-left and uses the owner\'s language: Noto Nastaliq Urdu for headings and Noto Naskh Arabic for compact labels; numbers stay in Western digits with an "Rs" prefix. Labels are one or two words, always beside an icon. The owner never has to type: every flow is the microphone plus Confirm, Cancel or a choice. A small "Type (testing)" box exists only for the mock/text-injection mode required by the assignment.'),
   ...figure(S + '04_owner_dashboard_empty.png', 'Owner dashboard (Urdu, right-to-left): microphone, today\'s sales, dues and history', 6),
   ...figure(S + '06_command_executed_dashboard.png', 'Dashboard after a confirmed command: tiles updated through Socket.IO and the Redis cache', 4.3),
@@ -86,7 +86,7 @@ exports.zap = () => {
 exports.load = () => {
   const out = [h2('Load test')];
   const md = read('performance_evidence/load_test.md');
-  if (!md) return [...out, pending('run apps/api/scripts/evidence.ts')];
+  if (!md) return [...out, pending('run api/scripts/evidence.ts')];
   const lines = md.split(/\r?\n/).filter((l) => l && !l.startsWith('|') && !l.startsWith('#'));
   out.push(p(lines.join(' ')));
   for (const t of mdTables(md)) out.push(...table(t.headers, t.rows, [4, 1.3, 1.3, 1, 1, 1, 1.4], 'Load test results (autocannon)'));
@@ -97,7 +97,7 @@ exports.load = () => {
 exports.failures = () => {
   const out = [h2('Failure handling (Kafka and Redis down)')];
   const md = read('performance_evidence/failure_handling.md');
-  if (!md) return [...out, pending('run apps/api/scripts/evidence.ts')];
+  if (!md) return [...out, pending('run api/scripts/evidence.ts')];
   out.push(p('The evidence script stops the Redis and Kafka containers in turn while the API keeps running, and records what each request returns.'));
   const ts = mdTables(md);
   if (ts[0]) out.push(...table(ts[0].headers, ts[0].rows, [3, 1, 4], 'Redis stopped'));
@@ -143,7 +143,7 @@ exports.limitations = () => [
   bullet('Speech recognition runs on CPU: a command takes several seconds on a laptop. A GPU or a smaller distilled model would make it interactive.'),
   bullet('The per-language evaluation uses public FLEURS clips and team-written sentences; recordings by native shop owners would give a fairer picture.'),
   bullet('Domain events are published after the transaction commits; if Kafka is down at that moment the event is lost (the data is safe in MongoDB). A transactional outbox would fix this.'),
-  bullet('Future integrations the architecture leaves room for: a Flutter mobile client using the same REST and Socket.IO API, a real SMS gateway behind the OtpSender interface, and a computer-vision service (for example reading paper bills) behind the same AI-service boundary.'),
+  bullet('Future integrations the architecture leaves room for: a real SMS gateway behind the OtpSender interface, and a hosted AI provider behind the same AI-service boundary.'),
 ];
 
 exports.conclusion = () => [
@@ -168,7 +168,7 @@ exports.references = () => [
 ];
 
 exports.setup = () => [
-  p('Repository: the project is kept as a local Git repository in D:\\Awaaz (main branch). [Repository link: to be added by the student if the code is published.]'),
+  p('Repository: https://github.com/ahsanaltafkhan/AWAAZ (main branch).'),
   ...code([
     'Requirements: Windows/macOS/Linux with Docker Desktop (8 GB RAM recommended).',
     '1. copy .env.example .env   and set JWT_SECRET, OTP_SECRET (32+ chars) and AI_SERVICE_TOKEN',
@@ -178,8 +178,8 @@ exports.setup = () => [
     '5. choose a language, give the shop name, then on the dashboard use the microphone,',
     '   or "Type (testing)" in mock mode, e.g.  Bilal bought 3 kg rice for 900 and he paid 400',
     '6. press Confirm; log in as Customer with the customer\'s number to see the portal',
-    'Real models: python services/ai/scripts/download_models.py, then AI_ENGINE=real docker compose up -d --build ai',
-    'Tests: cd apps/api && npm test | cd services/ai && pytest | cd apps/web && npx playwright test',
+    'Real models: python ai/scripts/download_models.py, then AI_ENGINE=real docker compose up -d --build ai',
+    'Tests: cd api && npm test | cd ai && pytest | cd web && npx playwright test',
   ]),
 ];
 

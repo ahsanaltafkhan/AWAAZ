@@ -5,11 +5,11 @@ const { h2, p, table, pending } = require('../lib');
 
 module.exports = () => {
   const f = path.join(__dirname, '../../performance_evidence/explain.json');
-  if (!fs.existsSync(f)) return [h2('MongoDB indexes and EXPLAIN'), pending('run apps/api/scripts/explain.ts')];
+  if (!fs.existsSync(f)) return [h2('MongoDB indexes and EXPLAIN'), pending('run api/scripts/explain.ts')];
   const { meta, rows } = JSON.parse(fs.readFileSync(f, 'utf8'));
   return [
     h2('MongoDB indexes and EXPLAIN'),
-    p('Every main query has a compound index that starts with tenantId, which matches how the tenant plugin filters. The customer portal index starts with customerPhone because portal reads cross businesses. To show the effect, apps/api/scripts/explain.ts generates a separate database and runs each query twice with explain("executionStats"): once forced to a collection scan with the hint {$natural: 1}, and once with the planner\'s choice.'),
+    p('Every main query has a compound index that starts with tenantId, which matches how the tenant plugin filters. The customer portal index starts with customerPhone because portal reads cross businesses. To show the effect, api/scripts/explain.ts generates a separate database and runs each query twice with explain("executionStats"): once forced to a collection scan with the hint {$natural: 1}, and once with the planner\'s choice.'),
     p(`Run at ${meta.generatedAt.replace('T', ' ').slice(0, 16)} UTC on MongoDB ${meta.mongo} with ${meta.invoices.toLocaleString('en')} invoices and ${meta.customers.toLocaleString('en')} customers in ${meta.tenants} businesses.`),
     ...table(['Query', 'Mode', 'Plan', 'Index', 'Keys', 'Docs', 'Ret.', 'ms'],
       rows.map((r) => [r.query, r.mode.replace(' (no index)', ''), r.stage, r.index, r.keysExamined, r.docsExamined, r.returned, r.ms]),
