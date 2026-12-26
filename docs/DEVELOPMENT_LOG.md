@@ -166,3 +166,11 @@ Newest entries at the bottom. Each entry: date, phase, what was done, decisions,
 * Checked: 202 API and unit tests and the browser test, with MongoDB 9 and Redis but with the in-memory bus. The microphone
   path was checked with a stand-in for the Gemini API. Not checked: real Gemini accuracy, the Kafka test and Docker
   start-up after these changes. The ZAP, load, EXPLAIN and failure results from 16 December are from the earlier version.
+
+
+# Kiryana shop app
+
+### 2026-12-26 Phase 0: safe copy
+* Copied from D:/AWAAZ-v2/AWAAZ to D:/Kiryana. Compose project `kiryana`, so its volumes are `kiryana_mongo-data` and `kiryana_kafka-data`.
+* Baseline before any change: 15 test files, 241 of 241 tests pass; api and web type checks pass.
+* Test files now run side by side (one database per worker): 83 s -> 41 s, same 241 tests.
