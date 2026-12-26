@@ -4,7 +4,7 @@ import { useEffect, useState } from 'react';
 import { keepPreviousData, useQuery, useQueryClient } from '@tanstack/react-query';
 import { BookOpen, Check, ChevronLeft, ChevronRight, Eye, EyeOff, Pencil, ReceiptText, Undo2, Volume2, X } from 'lucide-react';
 import { api, ApiError } from '@/lib/api';
-import { dayName, monthName, num, say, t, today, type Lang, type Word } from '@/lib/i18n';
+import { comma, dayName, fullStop, monthName, num, say, t, today, type Lang, type Word } from '@/lib/i18n';
 import type { Entry, Ledger } from '@/lib/shop';
 import { speak, stopSpeaking, useSpeaking } from '@/lib/speak';
 import { useShell } from './OwnerShell';
@@ -21,7 +21,7 @@ export function Account({ L, id, hidden, onHide }: { L: Lang; id: string; hidden
     <Loaded L={L} query={book}>
       {({ customer: c, due, months, entries, took, gave, month: shown }) => {
         const at = months.indexOf(shown);
-        const words = due < 0 ? `${t(L, 'advance', { name: c.name })}، ${num(-due)} ${t(L, 'rupees')}` : due ? [t(L, 'accountSaid', { name: c.name, amount: num(due) }), c.promiseDate && promise(c.promiseDate, L)].filter(Boolean).join('۔ ') : `${c.name}: ${t(L, 'clear')}`;
+        const words = due < 0 ? `${t(L, 'advance', { name: c.name })}${comma(L)}${num(-due)} ${t(L, 'rupees')}` : due ? [t(L, 'accountSaid', { name: c.name, amount: num(due) }), c.promiseDate && promise(c.promiseDate, L)].filter(Boolean).join(fullStop(L)) : `${c.name}: ${t(L, 'clear')}`;
         return (
           <>
             <Card className="flex flex-wrap items-end justify-between gap-4 px-7 py-6.5">
@@ -43,8 +43,8 @@ export function Account({ L, id, hidden, onHide }: { L: Lang; id: string; hidden
                 <span className="flex items-center gap-1">
                   <h2 className="text-lg font-semibold">{monthName(shown, L)}</h2>
                   {months.length > 1 && <>
-                    <IconButton look="plain" icon={ChevronRight} label={t(L, 'olderMonth')} disabled={at >= months.length - 1} className="disabled:opacity-30" onClick={() => setMonth(months[at + 1])} />
-                    <IconButton look="plain" icon={ChevronLeft} label={t(L, 'newerMonth')} disabled={at <= 0} className="disabled:opacity-30" onClick={() => setMonth(months[at - 1])} />
+                    <IconButton look="plain" icon={ChevronRight} label={t(L, 'olderMonth')} disabled={at >= months.length - 1} className="disabled:opacity-30 ltr:-scale-x-100" onClick={() => setMonth(months[at + 1])} />
+                    <IconButton look="plain" icon={ChevronLeft} label={t(L, 'newerMonth')} disabled={at <= 0} className="disabled:opacity-30 ltr:-scale-x-100" onClick={() => setMonth(months[at - 1])} />
                   </>}
                 </span>
                 <span className="flex gap-4.5 text-sm text-ink-2"><span>{t(L, 'took')} <b className="num font-semibold text-ink">{num(took)}</b></span><span>{t(L, 'gave')} <b className="num font-semibold text-got">{num(gave)}</b></span></span>
@@ -76,9 +76,9 @@ function Row({ L, e, customer }: { L: Lang; e: Entry; customer: Ledger['customer
     <li className="border-t border-line first:border-0">
       <button type="button" disabled={!can} aria-expanded={can ? more.open : undefined} onClick={() => (more.open ? more.hide() : more.show())} className="flex min-h-16.5 w-full items-center gap-3.5 text-start">
         {icon}
-        <span className="flex min-w-0 flex-1 flex-col"><b className={cx('truncate text-base font-semibold', e.cancelled && 'line-through opacity-55')}>{word ? t(L, word) : e.items.map((i) => i.name).join('، ')}</b><span className="truncate text-[13px] text-ink-2">{[dayName(e.at, L), e.by, e.reason].filter(Boolean).join('، ')}</span></span>
+        <span className="flex min-w-0 flex-1 flex-col"><b className={cx('truncate text-base font-semibold', e.cancelled && 'line-through opacity-55')}>{word ? t(L, word) : e.items.map((i) => i.name).join(comma(L))}</b><span className="truncate text-[13px] text-ink-2">{[dayName(e.at, L), e.by, e.reason].filter(Boolean).join(comma(L))}</span></span>
         <span className={cx('num text-start text-[17px] font-semibold', e.amount < 0 && 'text-got', e.cancelled && 'line-through opacity-55')} dir="ltr">{e.amount < 0 ? `– ${num(-e.amount)}` : num(e.amount)}</span>
-        <span className="num w-16 text-start text-sm text-ink-2" dir="ltr">{num(e.balance)}</span>
+        <span className={cx('num w-16 text-sm text-ink-2', L === 'en' ? 'text-right' : 'text-left')} dir="ltr">{num(e.balance)}</span>
       </button>
       {more.open && (
         <div className="mb-4 flex flex-col gap-3 rounded-row bg-soft px-5 py-4">
@@ -101,7 +101,7 @@ export function Amount({ L, title, all, zero, note, onDone }: { L: Lang; title: 
   const [amount, setAmount] = useState(''), [why, setWhy] = useState('');
   const ready = zero ? amount !== '' : Number(amount) > 0;
   return (
-    <form dir="rtl" className="flex flex-col gap-3 p-2" onSubmit={(e) => { e.preventDefault(); if (ready) onDone(Number(amount), why.trim()); }}>
+    <form className="flex flex-col gap-3 p-2" onSubmit={(e) => { e.preventDefault(); if (ready) onDone(Number(amount), why.trim()); }}>
       <h2 className="text-xl font-semibold">{t(L, title)}</h2>
       <input value={amount} onChange={(e) => setAmount(e.target.value.replace(/\D/g, '').slice(0, 9))} autoFocus inputMode="numeric" dir="ltr" aria-label={t(L, 'amount')} className="num h-19 w-full rounded-row bg-soft text-center text-[40px] font-semibold" />
       {note && <input value={why} onChange={(e) => setWhy(e.target.value)} maxLength={80} dir="auto" aria-label={t(L, note)} placeholder={t(L, note)} className={field} />}
@@ -132,7 +132,7 @@ function Details({ L, c, onClose }: { L: Lang; c: Ledger['customer']; onClose: (
   }
   const row = (label: Word, input: React.ReactNode) => <label className="flex flex-col gap-1"><span className="px-2 text-sm text-ink-2">{t(L, label)}</span>{input}</label>;
   return (
-    <form dir="rtl" lang={L} onSubmit={(e) => void save(e)} className="flex flex-col gap-3.5 p-2">
+    <form lang={L} onSubmit={(e) => void save(e)} className="flex flex-col gap-3.5 p-2">
       <h2 className="text-xl font-semibold">{c.name}</h2>
       {row('promiseDay', <input type="date" min={today()} value={form.promiseDate} onChange={(e) => setForm({ ...form, promiseDate: e.target.value })} className={cx(field, 'num')} />)}
       {row('phone', <input value={form.phone} onChange={(e) => setForm({ ...form, phone: e.target.value })} inputMode="tel" dir="ltr" className={cx(field, 'num')} />)}

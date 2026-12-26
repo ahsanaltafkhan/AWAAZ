@@ -44,10 +44,10 @@ export default function SalePage() {
                     const qty = onBill.get(p._id);
                     return (
                       <button key={p._id} type="button" onClick={() => add(p)} className={cx('relative flex flex-col items-center rounded-tile bg-white px-2.5 pt-3.5 pb-2.5 text-center shadow-card', !!qty && 'ring-2 ring-ink')}>
-                        {qty && <span className="num absolute top-2.5 left-2.5 grid h-7 min-w-7 place-items-center rounded-full bg-ink px-1.5 text-sm font-semibold text-white">{num(qty)}</span>}
+                        {qty && <span className="num absolute top-2.5 end-2.5 grid h-7 min-w-7 place-items-center rounded-full bg-ink px-1.5 text-sm font-semibold text-white">{num(qty)}</span>}
                         <ProductImage image={p.image} name={p.name} size={84} faded={p.stockQty === 0} />
                         <span className="mt-2 font-semibold">{p.name}</span>
-                        <span className="flex items-baseline gap-1 text-[13px] text-ink-2">{p.price != null ? <><Money value={p.price} size={14} /> / {unit(p.unit)}</> : t(L, 'noPrice')}</span>
+                        <span className="flex items-baseline gap-1 text-[13px] text-ink-2">{p.price != null ? <><Money value={p.price} size={14} /> / {unit(L, p.unit)}</> : t(L, 'noPrice')}</span>
                       </button>
                     );
                   })}
@@ -72,7 +72,7 @@ function PriceForm({ item, onClose, onAdd }: { item: Priced; onClose: () => void
   const [name, setName] = useState(item.name), [price, setPrice] = useState('');
   return (
     <Popover open onClose={onClose} label={t(L, 'unlisted')} className="!left-1/2 -translate-x-1/2">
-      <form dir="rtl" className="flex flex-col gap-3" onSubmit={(e) => { e.preventDefault(); onAdd(item.productId ? { productId: item.productId, unitPrice: Number(price) } : { name: name.trim(), unitPrice: Number(price) }); }}>
+      <form className="flex flex-col gap-3" onSubmit={(e) => { e.preventDefault(); onAdd(item.productId ? { productId: item.productId, unitPrice: Number(price) } : { name: name.trim(), unitPrice: Number(price) }); }}>
         <h2 className="text-xl font-semibold">{item.productId ? item.name : t(L, 'unlisted')}</h2>
         {!item.productId && <SearchBox L={L} value={name} onChange={setName} label="name" look="soft" autoFocus />}
         <input value={price} onChange={(e) => setPrice(e.target.value.replace(/\D/g, ''))} inputMode="numeric" autoComplete="off" autoFocus={!!item.productId} placeholder={t(L, 'price')} aria-label={t(L, 'price')} className="num h-12 rounded-full bg-soft px-5" />

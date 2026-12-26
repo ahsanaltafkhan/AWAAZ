@@ -6,7 +6,7 @@ import { registerConsumers } from '../../src/modules/events/consumers';
 import { memoryTransport } from '../../src/platform/bus';
 import { setAiClient } from '../../src/modules/voice/aiClient';
 import { mockClient } from '../../src/modules/voice/mockClient';
-import { COMMON_ITEMS } from '../../src/modules/products/commonItems';
+import { COMMON_ITEMS, commonItemFor } from '../../src/modules/products/commonItems';
 import { PHOTO_MAX_BYTES } from '../../src/modules/products/photos';
 import { suggestQty } from '../../src/modules/products/shopping';
 import sentences from '../../src/modules/voice/mockSentences.json';
@@ -85,7 +85,7 @@ describe('the shopping list', () => {
 });
 
 describe('the starting list', () => {
-  it.each(['ur', 'pa', 'ps', 'sd', 'skr'])('%s: every item once, with no price, also when pressed twice at once', async (language) => {
+  it.each(['ur', 'pa', 'ps', 'sd', 'skr', 'en'])('%s: every item once, with no price, also when pressed twice at once', async (language) => {
     await call('put', '/business/language', { language });
     await milk();
     await Promise.all([1, 2].map(() => request(app).post('/api/v1/products/starter').set(shop).send({}).expect(201)));
@@ -94,13 +94,22 @@ describe('the starting list', () => {
     expect(items.filter((i: any) => i.price != null)).toHaveLength(1);
     expect((await call('post', '/products/starter', {})).added).toBe(0);
   });
+  it('English names, and an English word finds an item that has an Urdu name', async () => {
+    await call('put', '/business/language', { language: 'en' });
+    await milk();   // دودھ
+    const c = await call('post', '/voice/commands', { text: '40 litres of milk came', language: 'en' }, 202);
+    expect(await call('get', `/voice/commands/${c.id}`)).toMatchObject({ actions: [{ product: { name: 'دودھ' } }] });
+    await call('post', '/products/starter', { keys: ['potato'] });
+    expect((await call('get', '/products?limit=1000')).items.map((p: any) => p.name)).toContain('Potato');
+    expect([commonItemFor('potatoes')?.key, commonItemFor('آلو')?.key]).toEqual(['potato', 'potato']);
+  });
   it('only the chosen ones', async () => {
     expect((await call('post', '/products/starter', { keys: ['milk', 'tea'] })).added).toBe(2);
   });
 });
 
 describe('by voice, in every language', () => {
-  it.each(['ur', 'pa', 'ps', 'sd', 'skr'] as const)('%s', async (L) => {
+  it.each(['ur', 'pa', 'ps', 'sd', 'skr', 'en'] as const)('%s', async (L) => {
     const say = async (type: string, field?: string) => {
       const s = sentences.findLast((x) => x.actions[0].type === type && (!field || field in x.actions[0].params))!;
       const c = await call('post', '/voice/commands', { text: (s.say as Record<string, string>)[L], language: L }, 202);

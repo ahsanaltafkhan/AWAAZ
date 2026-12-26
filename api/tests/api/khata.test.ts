@@ -190,7 +190,7 @@ describe('voice messages and seen ticks', () => {
 });
 
 describe('by voice, in every language', () => {
-  const LANGS = ['ur', 'pa', 'ps', 'sd', 'skr'] as const;
+  const LANGS = ['ur', 'pa', 'ps', 'sd', 'skr', 'en'] as const;
   const find = (type: string, field?: string) => sentences.find((s) => s.actions[0].type === type && (!field || field in s.actions[0].params))!;
   it.each(LANGS)('%s', async (L) => {
     const say = async (type: string, field?: string) => {

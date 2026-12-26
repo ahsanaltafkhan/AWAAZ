@@ -136,7 +136,7 @@ describe('closing', () => {
   });
 });
 
-it.each(['ur', 'pa', 'ps', 'sd', 'skr'] as const)('works by voice in %s', async (language) => {
+it.each(['ur', 'pa', 'ps', 'sd', 'skr', 'en'] as const)('works by voice in %s', async (language) => {
   await call('put' as 'post', '/business/language', { language }, 200);
   const { default: sentences } = await import('../../src/modules/voice/mockSentences.json');
   const say = async (type: string) => call('get', `/voice/commands/${(await call('post', '/voice/commands', { text: (sentences as any[]).find((s) => s.actions[0].type === type).say[language] }, 202)).id}`);

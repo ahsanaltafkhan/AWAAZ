@@ -28,7 +28,7 @@ export const mockClient: AiClient = {
       const target = /^items\[(\d+)\]/.exec(pending.missing[0]);
       const isPhone = field === 'phone';   // a phone number keeps its leading 0, so it is text, not a Number
       // "paid" is a yes/no answer: the Urdu words for paid, unless the answer says not (نہیں).
-      const value = field === 'paid' ? (/ادا|ورکړ|ڏيو|ݙیو/.test(transcript) && !/بعد|وروسته|پوءِ|نہیں|نئیں|نه/.test(transcript) ? 'paid' : 'unpaid')
+      const value = field === 'paid' ? (/ادا|ورکړ|ڏيو|ݙیو|paid/i.test(transcript) && !/بعد|وروسته|پوءِ|نہیں|نئیں|نه|later|not|unpaid/i.test(transcript) ? 'paid' : 'unpaid')
         : isText ? transcript.trim() : isPhone ? number : Number(number);
       const params = actions.find((a: any) => (target ? a.params.items : isPhone ? a.type === 'customer.create' : !(field in a.params)))?.params;
       if (params) (target ? params.items[Number(target[1])] : params)[field] = value;

@@ -11,7 +11,7 @@ export function Menu({ L, name, onPick, onSignOut, onHistory }: { L: Lang; name?
     <>
       <button type="button" aria-label={t(L, onHistory ? 'profile' : 'menu')} aria-expanded={menu.open} onClick={menu.show} className="grid size-11 shrink-0 place-items-center rounded-full bg-avatar text-[17px] leading-none font-semibold">{[...(name ?? LANG_NAME[L])][0]}</button>
       <Popover open={menu.open} onClose={menu.hide} label={t(L, 'profile')} className="w-70">
-        <div dir="rtl">
+        <div>
           {LANGS.map((l) => <button key={l} type="button" lang={l} onClick={() => { menu.hide(); onPick(l); }} className={row}>{LANG_NAME[l]}{l === L && <Check className="size-5" aria-hidden />}</button>)}
           <div className="my-2 border-t border-line" />
           {onHistory && <button type="button" onClick={() => { menu.hide(); onHistory(); }} className={row}>{t(L, 'history')}</button>}

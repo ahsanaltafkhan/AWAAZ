@@ -1,6 +1,7 @@
 // Checks the real contents of an uploaded recording. The browser's file name and type are not trusted.
 import { config } from '../../config';
 import { AppError } from '../../platform/errors';
+import type { Language } from '../businesses/business.model';
 
 /** Accepts only a 16-bit PCM WAV of 0.5 s up to the limit that contains sound. Returns its length in seconds. */
 export function checkWav(buf: Buffer): number {
@@ -28,8 +29,9 @@ export function checkWav(buf: Buffer): number {
   throw new AppError(422, 'BAD_AUDIO', 'The file has no sound data');
 }
 
-/** Models sometimes write Urdu in Hindi or Roman letters. The owner cannot read that, so it is refused. */
-export function inOwnersScript(text: string): boolean {
+/** Models sometimes write Urdu in Hindi or Roman letters. The owner cannot read that, so it is refused. English is the other way round. */
+export function inOwnersScript(text: string, language: Language): boolean {
+  const script = language === 'en' ? /\p{Script=Latin}/u : /\p{Script=Arabic}/u;
   const letters = text.match(/\p{L}/gu) ?? [];
-  return letters.length > 0 && letters.filter((c) => /\p{Script=Arabic}/u.test(c)).length > letters.length / 2;
+  return letters.length > 0 && letters.filter((c) => script.test(c)).length > letters.length / 2;
 }

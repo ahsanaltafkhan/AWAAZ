@@ -18,11 +18,11 @@ export function NewItem({ L, onClose }: { L: Lang; onClose: () => void }) {
   const { ask } = useShell();
   const [f, setF] = useState({ name: '', unit: 'piece', price: '', stock: '' });
   return (
-    <form dir="rtl" className="flex flex-col gap-3.5 p-2" onSubmit={(e) => { e.preventDefault(); onClose(); ask('product.create', { name: f.name.trim(), unit: f.unit, price: Math.round(Number(f.price)), ...(Number(f.stock) && { stockQty: Number(f.stock) }) }); }}>
+    <form className="flex flex-col gap-3.5 p-2" onSubmit={(e) => { e.preventDefault(); onClose(); ask('product.create', { name: f.name.trim(), unit: f.unit, price: Math.round(Number(f.price)), ...(Number(f.stock) && { stockQty: Number(f.stock) }) }); }}>
       <h2 className="text-xl font-semibold">{t(L, 'newItem')}</h2>
       <Field label={t(L, 'name')}><input value={f.name} onChange={(e) => setF({ ...f, name: e.target.value })} autoFocus maxLength={80} dir="auto" className={field} /></Field>
       <div className="flex gap-2.5">
-        <Field label={t(L, 'measure')}><select value={f.unit} onChange={(e) => setF({ ...f, unit: e.target.value })} className={field}>{UNITS.map((u) => <option key={u} value={u}>{unit(u)}</option>)}</select></Field>
+        <Field label={t(L, 'measure')}><select value={f.unit} onChange={(e) => setF({ ...f, unit: e.target.value })} className={field}>{UNITS.map((u) => <option key={u} value={u}>{unit(L, u)}</option>)}</select></Field>
         <Field label={t(L, 'price')}><input value={f.price} onChange={(e) => setF({ ...f, price: digits(e.target.value) })} inputMode="numeric" dir="ltr" className={cx(field, 'num')} /></Field>
         <Field label={t(L, 'inShop')}><input value={f.stock} onChange={(e) => setF({ ...f, stock: digits(e.target.value) })} inputMode="decimal" dir="ltr" className={cx(field, 'num')} /></Field>
       </div>
@@ -52,14 +52,14 @@ export function EditItem({ L, p, onClose }: { L: Lang; p: Product; onClose: () =
   });
   const pictures = [...(f.image.includes('/') ? [f.image] : []), ...PICTURES];
   return (
-    <div dir="rtl" className="flex flex-col gap-4 p-2">
+    <div className="flex flex-col gap-4 p-2">
       <h2 className="flex items-center gap-3 text-xl font-semibold"><ProductImage image={f.image} name={p.name} size={46} />{p.name}</h2>
       <div className="flex items-end gap-2.5">
-        <Field label={`${t(L, 'price')} / ${unit(p.unit)}`}><input value={price} onChange={(e) => setPrice(digits(e.target.value))} inputMode="numeric" dir="ltr" className={cx(field, 'num')} /></Field>
+        <Field label={`${t(L, 'price')} / ${unit(L, p.unit)}`}><input value={price} onChange={(e) => setPrice(digits(e.target.value))} inputMode="numeric" dir="ltr" className={cx(field, 'num')} /></Field>
         <Button disabled={!Number(price) || Number(price) === p.price} onClick={() => change('product.update', { price: Math.round(Number(price)) })}>{t(L, 'edit')}</Button>
       </div>
       <div className="flex flex-wrap items-end gap-2.5">
-        <Field label={`${t(L, 'inShop')}: ${num(p.stockQty)} ${unit(p.unit)}`}><input value={qty} onChange={(e) => setQty(digits(e.target.value))} inputMode="decimal" dir="ltr" className={cx(field, 'num')} /></Field>
+        <Field label={`${t(L, 'inShop')}: ${num(p.stockQty)} ${unit(L, p.unit)}`}><input value={qty} onChange={(e) => setQty(digits(e.target.value))} inputMode="decimal" dir="ltr" className={cx(field, 'num')} /></Field>
         <Button disabled={!Number(qty)} onClick={() => change('stock.add', { qty: Number(qty) })}>{t(L, 'stockCame')}</Button>
         <Button look="soft" disabled={!qty || Number.isNaN(Number(qty))} onClick={() => change('stock.adjust', { qty: Number(qty) })}>{t(L, 'stockCounted')}</Button>
       </div>
@@ -85,13 +85,13 @@ export function BuyAmount({ L, item, onSet }: { L: Lang; item: { name: string; u
   const step = (by: number) => setQty(String(Math.max(1, (Number(qty) || 0) + by)));
   const round = 'grid size-14 shrink-0 place-items-center rounded-full bg-soft';
   return (
-    <form dir="rtl" className="flex flex-col gap-4 p-2" onSubmit={(e) => { e.preventDefault(); if (Number(qty)) onSet(Number(qty)); }}>
+    <form className="flex flex-col gap-4 p-2" onSubmit={(e) => { e.preventDefault(); if (Number(qty)) onSet(Number(qty)); }}>
       <h2 className="flex items-center gap-3 text-xl font-semibold"><ProductImage image={item.image} name={item.name} size={46} />{item.name}</h2>
       <div className="flex items-center gap-3">
         <button type="button" aria-label="+" onClick={() => step(1)} className={round}><Plus className="size-5" aria-hidden /></button>
         <input value={qty} onChange={(e) => setQty(digits(e.target.value))} autoFocus inputMode="decimal" dir="ltr" aria-label={t(L, 'qty')} className="num h-16 w-full min-w-0 rounded-row bg-soft text-center text-[32px] font-semibold" />
         <button type="button" aria-label="−" onClick={() => step(-1)} className={round}><Minus className="size-5" aria-hidden /></button>
-        <span className="shrink-0 text-ink-2">{unit(item.unit)}</span>
+        <span className="shrink-0 text-ink-2">{unit(L, item.unit)}</span>
       </div>
       <div className="flex gap-2.5"><Button type="submit" size={52} className="flex-1" disabled={!Number(qty)}>{t(L, 'save')}</Button><Button size={52} look="soft" onClick={() => onSet(0)}>{t(L, 'takeOff')}</Button></div>
     </form>

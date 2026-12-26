@@ -5,7 +5,7 @@ import { useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Pause, UserRound } from 'lucide-react';
 import { api, ApiError } from '@/lib/api';
-import { num, say, t, unit, type Word } from '@/lib/i18n';
+import { comma, num, say, t, unit, type Word } from '@/lib/i18n';
 import { contains } from '@/lib/shop';
 import type { Chat } from './chat';
 import { Side, useShell } from './OwnerShell';
@@ -102,12 +102,12 @@ export function BillPanel({ store }: { store: BillStore }) {
         people.hide();
         send({ path: '/open', method: 'PATCH', json: { customerId: id } }, { onSuccess: () => { if (id && then) khata(id); } });
       }} />
-      <Popover open={waiting.open} onClose={waiting.hide} label={t(L, 'heldBills')} className="!left-auto right-6">
-        <div dir="rtl" className="flex flex-col gap-1">
+      <Popover open={waiting.open} onClose={waiting.hide} label={t(L, 'heldBills')} className="!right-6 !left-auto">
+        <div className="flex flex-col gap-1">
           <h2 className="pb-2 text-xl font-semibold">{t(L, 'heldBills')}</h2>
           {held.map((b) => (
             <button key={b.id} type="button" onClick={() => { waiting.hide(); send({ path: `/${b.id}/reopen` }); }} className="flex min-h-18 items-center gap-3 rounded-row px-3 text-start hover:bg-soft">
-              <span className="flex min-w-0 flex-1 flex-col"><b className="truncate font-semibold">{b.customer?.name ?? b.lines.map((l) => l.name).join('، ')}</b><span className="truncate text-[13px] text-ink-2">{b.lines.map((l) => l.name).join('، ')}</span></span>
+              <span className="flex min-w-0 flex-1 flex-col"><b className="truncate font-semibold">{b.customer?.name ?? b.lines.map((l) => l.name).join(comma(L))}</b><span className="truncate text-[13px] text-ink-2">{b.lines.map((l) => l.name).join(comma(L))}</span></span>
               <Money value={b.total} size={18} />
             </button>
           ))}
@@ -123,8 +123,8 @@ function PickCustomer({ open, chosen, onClose, onPick }: { open: boolean; chosen
   const [q, setQ] = useState('');
   const list = useQuery({ queryKey: ['chats'], queryFn: () => api<{ items: Chat[] }>('/chats'), enabled: open });
   return (
-    <Popover open={open} onClose={onClose} label={t(L, 'chooseCustomer')} className="!left-auto right-6">
-      <div dir="rtl" className="flex flex-col gap-1">
+    <Popover open={open} onClose={onClose} label={t(L, 'chooseCustomer')} className="!right-6 !left-auto">
+      <div className="flex flex-col gap-1">
         <SearchBox L={L} value={q} onChange={setQ} label="searchCustomer" look="soft" autoFocus />
         <Loaded L={L} query={list} empty={(d) => !d.items.length && t(L, 'noCustomers')}>
           {(d) => d.items.filter((c) => !q.trim() || contains(c.name, q)).map((c) => (
@@ -147,15 +147,15 @@ function Quantity({ line, onClose, onSet }: { line: BillLine | null; onClose: ()
   const small = line?.unit === 'kg' ? 'gram' : null;
   const qty = Number(text);
   return (
-    <Popover open={!!line} onClose={onClose} label={t(L, 'howMany')} className="!left-auto right-6">
+    <Popover open={!!line} onClose={onClose} label={t(L, 'howMany')} className="!right-6 !left-auto">
       {line && (
-        <div dir="rtl" className="flex flex-col gap-3">
+        <div className="flex flex-col gap-3">
           <h2 className="flex items-center gap-3 text-xl font-semibold"><ProductImage image={line.image} name={line.name} size={44} />{line.name}</h2>
-          {(line.unit === 'kg' || line.unit === 'litre') && <div className="flex flex-wrap gap-2">{PARTS.map(([n, w]) => <Button key={n} look={line.qty === n ? 'main' : 'soft'} size={44} onClick={() => onSet(n)}>{t(L, w)} {unit(line.unit!)}</Button>)}</div>}
+          {(line.unit === 'kg' || line.unit === 'litre') && <div className="flex flex-wrap gap-2">{PARTS.map(([n, w]) => <Button key={n} look={line.qty === n ? 'main' : 'soft'} size={44} onClick={() => onSet(n)}>{t(L, w)} {unit(L, line.unit!)}</Button>)}</div>}
           <form className="flex flex-wrap gap-2" onSubmit={(e) => { e.preventDefault(); if (qty > 0) onSet(qty); }}>
             <input value={text} onChange={(e) => setText(e.target.value.replace(/[^0-9.]/g, ''))} inputMode="decimal" autoFocus autoComplete="off" placeholder={String(line.qty)} aria-label={t(L, 'howMany')} className="num h-12 min-w-0 flex-1 rounded-full bg-soft px-5 text-center" />
-            <Button type="submit" disabled={!(qty > 0)}>{unit(line.unit ?? 'piece')}</Button>
-            {small && <Button look="soft" disabled={!(qty > 0)} onClick={() => onSet(qty / 1000)}>{unit(small)}</Button>}
+            <Button type="submit" disabled={!(qty > 0)}>{unit(L, line.unit ?? 'piece')}</Button>
+            {small && <Button look="soft" disabled={!(qty > 0)} onClick={() => onSet(qty / 1000)}>{unit(L, small)}</Button>}
           </form>
         </div>
       )}

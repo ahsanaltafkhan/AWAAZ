@@ -50,6 +50,13 @@ describe('gemini client', () => {
     replies = [{ status: 429 }, { json: { english: 'hello' } }];
     expect(await gemini().translate('x', 'ps')).toEqual({ english: 'hello', model: 'second' });
   });
+  it('English is heard in English letters and needs no translation request', async () => {
+    replies = [{ json: { transcript: 'Ahmed paid 2000 rupees', clear: true } }];
+    await gemini().transcribe(wav(), 'en');
+    expect(requests[0].body.systemInstruction.parts[0].text).toContain('English letters');
+    expect(await gemini().translate('Ahmed paid 2000 rupees', 'en')).toMatchObject({ english: 'Ahmed paid 2000 rupees' });
+    expect(requests).toHaveLength(1);
+  });
   it('says clearly when the free quota is used up', async () => {
     replies = [{ status: 429 }, { status: 429 }];
     await expect(gemini().translate('x', 'ur')).rejects.toMatchObject({ code: 'AI_QUOTA' });
@@ -79,9 +86,11 @@ describe('mock mode', () => {
   });
 });
 
-it('only accepts text in the Arabic script', () => {
-  expect(inOwnersScript('احمد نے پیسے دیے')).toBe(true);
-  expect(inOwnersScript('Ahmed ne paise diye')).toBe(false);
-  expect(inOwnersScript('अहमद ने पैसे दिए')).toBe(false);
-  expect(inOwnersScript('')).toBe(false);
+it('only accepts text in the letters of the chosen language', () => {
+  expect(inOwnersScript('احمد نے پیسے دیے', 'ur')).toBe(true);
+  expect(inOwnersScript('Ahmed ne paise diye', 'ur')).toBe(false);
+  expect(inOwnersScript('अहमद ने पैसे दिए', 'ur')).toBe(false);
+  expect(inOwnersScript('', 'ur')).toBe(false);
+  expect(inOwnersScript('Ahmed paid 2000 rupees', 'en')).toBe(true);
+  expect(inOwnersScript('احمد نے پیسے دیے', 'en')).toBe(false);
 });

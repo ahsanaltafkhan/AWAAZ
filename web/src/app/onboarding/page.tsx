@@ -6,7 +6,7 @@ import { useQueryClient } from '@tanstack/react-query';
 import { Check, Loader2, Mic, Square } from 'lucide-react';
 import { api, ApiError } from '@/lib/api';
 import { LANGS, LANG_NAME, say, t, type Lang } from '@/lib/i18n';
-import { useMe, useSession } from '@/lib/session';
+import { useMe, usePageLanguage, useSavedLanguage, useSession } from '@/lib/session';
 import { useRecorder } from '@/lib/recorder';
 import { Button, IconButton } from '@/components/ui';
 
@@ -21,7 +21,8 @@ export default function Onboarding() {
   useEffect(() => { if (session === null) router.replace('/login/owner'); }, [session, router]);
   useEffect(() => { if (me.data?.business?.onboarded) router.replace('/owner'); }, [me.data, router]);
 
-  const words = L ?? 'ur';
+  const [saved] = useSavedLanguage(), words = L ?? saved;
+  usePageLanguage(words);
   const run = useCallback(async (job: () => Promise<void>) => {
     setBusy(true); setError(null);
     try { await job(); } catch (e) {
@@ -41,7 +42,7 @@ export default function Onboarding() {
   );
 
   return (
-    <main dir="rtl" lang={words} className="mx-auto flex min-h-dvh max-w-215 flex-col justify-center gap-9 p-6">
+    <main lang={words} className="mx-auto flex min-h-dvh max-w-215 flex-col justify-center gap-9 p-6">
       <div className="grid gap-10 md:grid-cols-2">
         <section>
           <h1 className="mb-2 text-2xl font-bold">{t(words, 'chooseLanguage')}</h1>

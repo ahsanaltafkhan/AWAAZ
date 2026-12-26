@@ -155,7 +155,7 @@ async function onReceived(msg: { payload: { commandId: string } }) {
       const wav = await fs.readFile(cmd.audioPath);
       const heard = await stage('transcribe', () => aiClient().transcribe(wav, cmd.language));
       transcript = heard.transcript.trim();
-      if (!heard.clear || !inOwnersScript(transcript)) {
+      if (!heard.clear || !inOwnersScript(transcript, cmd.language)) {
         return save(cmd, { transcript, models, timingsMs, status: 'needs_repeat', message: { code: 'NOT_CLEAR', text: 'I could not hear that clearly. Please say it again.' } });
       }
       await save(cmd, { transcript });   // the owner sees their own words while the rest is running

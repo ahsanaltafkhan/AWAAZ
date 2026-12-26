@@ -7,7 +7,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Check } from 'lucide-react';
 import { api, ApiError, logout } from '@/lib/api';
 import { num, say, t, type Lang, type Word } from '@/lib/i18n';
-import { useMe, useSession } from '@/lib/session';
+import { useMe, usePageLanguage, useSession } from '@/lib/session';
 import { useRecorder } from '@/lib/recorder';
 import { useSocketEvent } from '@/lib/socket';
 import { speak, stopSpeaking } from '@/lib/speak';
@@ -33,6 +33,7 @@ export function OwnerShell({ children }: { children: ReactNode }) {
   const me = useMe(isOwner);
   const business = me.data?.business;
   const L: Lang = business?.language ?? 'ur';
+  usePageLanguage(L);
   useEffect(() => {
     if (session === null || (session && !isOwner)) router.replace('/login/owner');
     else if (business && !business.onboarded) router.replace('/onboarding');
@@ -174,15 +175,15 @@ export function OwnerShell({ children }: { children: ReactNode }) {
   if (!business?.onboarded) return null;
   return (
     <ShellContext value={shell}>
-      <div lang={L} dir="ltr" className="flex min-h-dvh flex-col">
+      <div lang={L} className="flex min-h-dvh flex-col">
         <Navbar L={L} shopName={business.name ?? ''} path={path} chats={chats.data?.items ?? []} orders={orders.data?.items.filter((o) => o.status === 'new') ?? []} onHistory={history.show}
           onSignOut={() => void logout().then(() => router.replace('/'))}
           onPick={(language) => void api('/business/language', { method: 'PUT', json: { language } }).then(() => qc.invalidateQueries({ queryKey: ['me'] }))} />
-        <div className="flex flex-1 flex-wrap gap-6 px-6 py-5">{children}</div>
+        <div className="flex flex-1 flex-wrap rtl:flex-row-reverse gap-6 px-6 py-5">{children}</div>
       </div>
       {sheet && <VoiceSheet L={L} recording={rec.recording} sending={sending} cmd={cmd} error={error} acting={acting} answering={answering} typing={typing} again={again} onSay={sayPart} onTypePart={(text) => void answer({ text })}
         onStop={() => rec.stop()} onAgain={() => listen()} onAnswer={() => listen(cmd!.id)} onType={(text) => void send({ text, replyTo: cmd!.id })} onClose={close} onAct={(op, id) => void act(op, id)} />}
-      {toast && <p role="status" dir="rtl" className="fixed bottom-28 left-1/2 z-50 flex -translate-x-1/2 items-center gap-2 rounded-full bg-ink px-6 py-3 font-semibold text-white shadow-dialog"><Check className="size-5" aria-hidden />{toast}</p>}
+      {toast && <p role="status" className="fixed bottom-28 left-1/2 z-50 flex -translate-x-1/2 items-center gap-2 rounded-full bg-ink px-6 py-3 font-semibold text-white shadow-dialog"><Check className="size-5" aria-hidden />{toast}</p>}
       <History L={L} open={history.open} onClose={history.hide} />
     </ShellContext>
   );
@@ -193,7 +194,7 @@ function History({ L, open, onClose }: { L: Lang; open: boolean; onClose: () => 
   const list = useQuery({ queryKey: ['commands'], queryFn: () => api<{ items: Command[] }>('/voice/commands'), enabled: open });
   return (
     <Popover open={open} onClose={onClose} label={t(L, 'history')} className="w-115">
-      <div dir="rtl" lang={L} className="flex flex-col gap-2.5">
+      <div lang={L} className="flex flex-col gap-2.5">
         <h2 className="text-xl font-semibold">{t(L, 'history')}</h2>
         <Loaded L={L} query={list} empty={(d) => !d.items.length && t(L, 'nothingYet')}>
           {(d) => d.items.filter((c) => !isBusy(c) && !WAITING.includes(c.status)).map((c) => <CommandMessages key={c.id} c={c} L={L} />)}
@@ -207,9 +208,9 @@ function History({ L, open, onClose }: { L: Lang; open: boolean; onClose: () => 
 /** The middle column. The voice bar stays at its bottom. */
 export function Main({ children, example }: { children: ReactNode; example: Word }) {
   const { L, listen, typing, type } = useShell();
-  return <main dir="rtl" className="flex min-h-[calc(100dvh-116px)] min-w-0 flex-[999_1_500px] flex-col gap-4">{children}<VoiceBar L={L} example={example} typing={typing} onMic={listen} onType={type} /></main>;
+  return <main className="flex min-h-[calc(100dvh-116px)] min-w-0 flex-[999_1_500px] flex-col gap-4">{children}<VoiceBar L={L} example={example} typing={typing} onMic={listen} onType={type} /></main>;
 }
 /** A side column as high as the window, with its own scrolling. */
 export const Side = ({ children, basis, className, label }: { children: ReactNode; basis: number; className?: string; label: string }) => (
-  <aside dir="rtl" aria-label={label} style={{ flexBasis: basis }} className={cx('flex min-w-0 grow flex-col rounded-card bg-white shadow-card lg:sticky lg:top-24 lg:h-[calc(100dvh-116px)] lg:self-start', className)}>{children}</aside>
+  <aside aria-label={label} style={{ flexBasis: basis }} className={cx('flex min-w-0 grow flex-col rounded-card bg-white shadow-card lg:sticky lg:top-24 lg:h-[calc(100dvh-116px)] lg:self-start', className)}>{children}</aside>
 );

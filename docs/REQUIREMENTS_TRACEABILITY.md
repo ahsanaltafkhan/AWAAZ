@@ -6,7 +6,7 @@
 |---|---|---|---|
 | G-1 | New repository, individual work | Student to confirm |  |
 | G-2 | Owner never types or reads English | web/src/app/owner, lib/i18n.ts | e2e test |
-| G-3 | At least 5 of 6 languages | ur, pa, ps, sd, skr | ai.test.ts (mock); real recordings TO DO |
+| G-3 | At least 5 of 6 languages | ur, pa, ps, sd, skr, en | ai.test.ts (mock); real recordings TO DO |
 | T1-1 | Recording, one large button, size and time limits | web lib/recorder.ts, voice/audio.ts | voice.test.ts |
 | T1-2 | Four stages: speech, translation, intent, validation | voice/pipeline.ts, geminiClient.ts, catalogue.ts | ai.test.ts, catalogue.test.ts |
 | T1-3 | Free tools only | Gemini free tier | Real key test TO DO |

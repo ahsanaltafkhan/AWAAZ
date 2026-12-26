@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState, type ButtonHTMLAttributes, type ReactNode } from 'react';
 import { Loader2, Mic, Minus, Plus, Search, Square, type LucideIcon } from 'lucide-react';
 import { API_URL } from '@/lib/api';
-import { num, say, t, type Lang, type Word } from '@/lib/i18n';
+import { LANG_NAME, num, say, t, type Lang, type Word } from '@/lib/i18n';
 import { useDictation } from '@/lib/dictation';
 
 export const cx = (...c: (string | false | null | undefined)[]) => c.filter(Boolean).join(' ');
@@ -60,7 +60,7 @@ export function Money({ value, size = 20, tone, hidden }: { value: number | null
 export function SearchBox({ L, value, onChange, label, look = 'white', className, autoFocus }: { L: Lang; value: string; onChange: (v: string) => void; label: Word; look?: 'white' | 'soft'; className?: string; autoFocus?: boolean }) {
   const speech = useDictation(L, onChange);
   return (
-    <div className={cx('flex h-12 items-center gap-2.5 rounded-full ps-4.5 pe-0.5', look === 'white' ? 'bg-white' : 'bg-soft', className)}>
+    <div className={cx('flex h-12 min-w-0 items-center gap-2.5 rounded-full ps-4.5 pe-0.5', look === 'white' ? 'bg-white' : 'bg-soft', className)}>
       <Search className="size-4.75 shrink-0 text-ink-2" strokeWidth={1.6} aria-hidden />
       <input type="search" value={value} autoFocus={autoFocus} onChange={(e) => onChange(e.target.value)} aria-label={t(L, label)} maxLength={80} autoComplete="off"
         placeholder={speech.error ? say(L, speech.error) : speech.recording ? t(L, 'listening') : t(L, label)} className="h-11 min-w-0 flex-1 bg-transparent text-[15px] outline-none placeholder:text-ink-2" />
@@ -98,6 +98,12 @@ export const Brand = ({ children }: { children?: ReactNode }) => (
   </div>
 );
 
+/** Before login: English instead of Urdu, or back. All six languages are offered after login. */
+export const LanguageSwitch = ({ L, onPick }: { L: Lang; onPick: (l: Lang) => void }) => {
+  const other = L === 'en' ? 'ur' : 'en';
+  return <button type="button" lang={other} onClick={() => onPick(other)} className="min-h-11 self-center px-5 text-ink-2">{LANG_NAME[other]}</button>;
+};
+
 /** Keyboard behaviour of every dialog: focus goes in when it opens and back when it closes, and Escape closes it. */
 export function useDialog(open: boolean, onClose: () => void) {
   const box = useRef<HTMLDivElement>(null), close = useRef(onClose);
@@ -119,7 +125,7 @@ export function Popover({ open, onClose, className, children, label, middle }: {
   if (!open) return null;
   return (
     <div className="fixed inset-0 z-30" onClick={onClose}>
-      <div ref={box} tabIndex={-1} role="dialog" aria-modal="true" aria-label={label} onClick={(e) => e.stopPropagation()} className={cx('absolute flex', middle ? 'top-1/2 left-1/2 -translate-1/2' : 'top-20 left-6', 'max-h-[80dvh] w-95 max-w-[calc(100vw-3rem)] flex-col overflow-y-auto rounded-card bg-white p-4 shadow-dialog outline-none', className)}>{children}</div>
+      <div ref={box} tabIndex={-1} role="dialog" aria-modal="true" aria-label={label} onClick={(e) => e.stopPropagation()} className={cx('absolute flex', middle ? 'top-1/2 left-1/2 -translate-1/2' : 'top-20 end-6', 'max-h-[80dvh] w-95 max-w-[calc(100vw-3rem)] flex-col overflow-y-auto rounded-card bg-white p-4 shadow-dialog outline-none', className)}>{children}</div>
     </div>
   );
 }

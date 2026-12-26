@@ -1,13 +1,12 @@
 'use client';
-// The chat screen shared by the owner and the customer: all chats on the left, the open chat on the
-// right. On a phone it shows one of the two at a time.
+// The parts of a chat, shared by the owner and the customer.
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { ArrowRight, CheckCheck, Mic, Pause, Play } from 'lucide-react';
 import { ApiError, api, apiBlob } from '@/lib/api';
 import { useRecorder } from '@/lib/recorder';
 import { stopSpeaking } from '@/lib/speak';
-import { cardTitle, num, say, t, wordIn, type Lang } from '@/lib/i18n';
+import { cardTitle, comma, num, say, t, wordIn, type Lang } from '@/lib/i18n';
 import { orderSays } from '@/lib/orders';
 import { Avatar, Button, Money, ProductImage, cx } from './ui';
 
@@ -24,15 +23,6 @@ const time = (iso: string) => {
 };
 const titleOf = (m: Message, L: Lang) => (m.orderChange ? t(L, orderSays(m.orderChange)) : cardTitle(m.type, L));
 const preview = (m: Message | null, L: Lang) => (!m ? '' : m.type === 'text' ? m.text : m.type === 'voice' ? t(L, 'voiceMessage') : m.type === 'claim.paid' ? `${t(L, 'paidClaim')} · ${num(m.amount)}` : `${titleOf(m, L)}${m.amount ? ` · ${num(m.amount)}` : ''}`);
-
-export function ChatLayout({ L, chatOpen, sidebar, children }: { L: Lang; chatOpen: boolean; sidebar: ReactNode; children: ReactNode }) {
-  return (
-    <div dir="ltr" lang={L} className="flex h-dvh">
-      <aside dir="rtl" className={cx('w-full shrink-0 flex-col gap-4 overflow-y-auto bg-white px-3 py-5 md:flex md:w-90', chatOpen ? 'hidden' : 'flex')}>{sidebar}</aside>
-      <main dir="rtl" className={cx('min-w-0 flex-1 flex-col md:flex', chatOpen ? 'flex' : 'hidden')}>{children}</main>
-    </div>
-  );
-}
 
 export function ChatRow({ name, last, at, unread = 0, due, active, onOpen }: {
   name: string; last?: string | null; at?: string; unread?: number; due?: number; active: boolean; onOpen: () => void;
@@ -53,7 +43,7 @@ export const lastLine = preview;
 export function ChatHeader({ L, name, phone, due, onBack }: { L: Lang; name: string; phone?: string | null; due?: number; onBack: () => void }) {
   return (
     <header className="flex h-17 shrink-0 items-center gap-3.5 border-b border-line px-4 md:px-8">
-      <button type="button" aria-label={t(L, 'back')} onClick={onBack} className="grid size-11 place-items-center md:hidden"><ArrowRight className="size-6" aria-hidden /></button>
+      <button type="button" aria-label={t(L, 'back')} onClick={onBack} className="grid size-11 place-items-center md:hidden"><ArrowRight className="size-6 ltr:-scale-x-100" aria-hidden /></button>
       <h2 className="truncate text-lg font-semibold">{name}</h2>
       {phone && <span className="num text-sm text-ink-2">{phone.replace(/^\+92/, '0').replace(/^(\d{4})\d{3}/, '$1 ••• ')}</span>}
       {!!due && <span className="ms-auto text-sm text-ink-2">{t(L, 'left')} <b className="num text-lg font-semibold text-ink">{num(due)}</b></span>}
@@ -157,7 +147,7 @@ function MessageBubble({ m, me, L, owner, base, ...act }: { m: Message; me: 'own
           <Money value={m.amount} size={26} tone={m.type === 'payment.recorded' ? 'got' : undefined} />
           {bill && m.invoiceStatus && <span className={cx('text-[15px] font-semibold', m.invoiceStatus === 'paid' ? 'text-got' : open && 'text-owed')}>{m.invoiceStatus === 'unpaid' ? t(L, 'left') : m.invoiceStatus === 'partly_paid' ? <>{t(L, 'left')} <span className="num">{num(m.invoiceBalance)}</span></> : t(L, m.invoiceStatus)}</span>}
         </div>
-        {(m.orderChange || (bill && !pictures.length)) && m.items.length > 0 && <p className="text-[15px]">{m.items.map((i) => `${i.name} × ${i.qty}`).join('، ')}</p>}
+        {(m.orderChange || (bill && !pictures.length)) && m.items.length > 0 && <p className="text-[15px]">{m.items.map((i) => `${i.name} × ${i.qty}`).join(comma(L))}</p>}
         {m.text && <p dir="auto" className="text-[15px] text-ink-2">{m.text}</p>}
         {ticks}
         {act.reply && act.paid && bill && m.invoiceNumber && open && <BillReplies L={L} number={m.invoiceNumber} status={m.invoiceStatus as 'unpaid' | 'partly_paid'} reply={act.reply} paid={() => act.paid!(m.invoiceBalance!)} />}

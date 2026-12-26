@@ -135,7 +135,7 @@ describe('to khata', () => {
 
 describe('by voice', () => {
   const by = (type: string) => sentences.find((s) => s.actions[0].type === type)!.say as Record<string, string>;
-  it.each(['ur', 'pa', 'ps', 'sd', 'skr'])('%s: items go on the bill at once, and cash asks first', async (lang) => {
+  it.each(['ur', 'pa', 'ps', 'sd', 'skr', 'en'])('%s: items go on the bill at once, and cash asks first', async (lang) => {
     expect(await say(by('bill.add')[lang])).toMatchObject({ status: 'executed' });
     expect(await open()).toMatchObject({ total: 740, lines: [{ name: 'آلو', qty: 2 }, { name: 'چائے پتی', qty: 1 }, { name: 'انڈے', qty: 6 }] });
     await say(by('bill.change')[lang]);

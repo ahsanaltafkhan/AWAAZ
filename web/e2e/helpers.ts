@@ -21,14 +21,15 @@ export async function readOtp(phoneTail: string, seen: Set<string>): Promise<str
 }
 const usedCodes = new Set<string>();
 
-export async function login(page: Page, role: 'owner' | 'customer', phone: string) {
+export async function login(page: Page, role: 'owner' | 'customer', phone: string, language: 'ur' | 'en' = 'ur') {
+  const en = language === 'en';   // the page must already be in English
   await page.goto(`/login/${role}`);
   await page.getByPlaceholder('03XX XXXXXXX').fill(phone);
-  await page.getByRole('button', { name: 'کوڈ بھیجیں' }).click();
+  await page.getByRole('button', { name: en ? 'Send code' : 'کوڈ بھیجیں' }).click();
   const code = await readOtp(phone.slice(-3), usedCodes);
   usedCodes.add(code);
   await page.locator('input[autocomplete="one-time-code"]').fill(code);
-  await page.getByRole('button', { name: 'آگے چلیں' }).click();
+  await page.getByRole('button', { name: en ? 'Continue' : 'آگے چلیں' }).click();
 }
 
 /** A direct API call as the person logged in on this page: to prepare data, or to check amounts. */

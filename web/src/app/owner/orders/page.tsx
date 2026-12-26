@@ -9,7 +9,7 @@ import { OrderSteps } from '@/components/OrderSteps';
 import { Main, Side, useShell } from '@/components/OwnerShell';
 import { Avatar, Button, Card, Empty, IconButton, Loaded, Money, Popover, ProductImage, Stepper, cx, useToggle } from '@/components/ui';
 import { api } from '@/lib/api';
-import { num, t, unit, type Lang, type Word } from '@/lib/i18n';
+import { comma, num, t, unit, type Lang, type Word } from '@/lib/i18n';
 import { clock, type Order, type OrderStatus } from '@/lib/orders';
 import { speak, stopSpeaking, useSpeaking } from '@/lib/speak';
 
@@ -68,7 +68,7 @@ function Orders() {
 
 function Open({ L, o }: { L: Lang; o: Order }) {
   const speaking = useSpeaking();
-  const words = [t(L, 'orderOf', { name: o.customerName }), ...o.lines.filter((l) => !l.finished).map((l) => `${num(l.qty)} ${unit(l.unit)} ${l.name}`), `${t(L, 'total')} ${num(o.total)} ${t(L, 'rupees')}`].join('، ');
+  const words = [t(L, 'orderOf', { name: o.customerName }), ...o.lines.filter((l) => !l.finished).map((l) => `${num(l.qty)} ${unit(L, l.unit)} ${l.name}`), `${t(L, 'total')} ${num(o.total)} ${t(L, 'rupees')}`].join(comma(L));
   return (
     <>
       <Card className="flex flex-col gap-6 px-8 pt-7.5 pb-7">
@@ -85,7 +85,7 @@ function Open({ L, o }: { L: Lang; o: Order }) {
           {o.lines.map((l) => (
             <li key={l.productId} className="flex min-h-17 items-center gap-3.5 border-t border-line first:border-0">
               <ProductImage image={l.image} name={l.name} size={56} faded={l.finished} />
-              <span className="flex min-w-0 flex-1 flex-col"><b className={cx('truncate text-base font-semibold', l.finished && 'line-through opacity-55')}>{l.name}</b><span className="text-[13px] text-ink-2"><span className="num">{num(l.qty)}</span> {unit(l.unit)}</span></span>
+              <span className="flex min-w-0 flex-1 flex-col"><b className={cx('truncate text-base font-semibold', l.finished && 'line-through opacity-55')}>{l.name}</b><span className="text-[13px] text-ink-2"><span className="num">{num(l.qty)}</span> {unit(L, l.unit)}</span></span>
               {l.finished ? <span className="font-medium text-ink-2">{t(L, 'isFinished')}</span> : <b className="num text-lg font-semibold">{num(l.total)}</b>}
             </li>
           ))}
@@ -120,7 +120,7 @@ function Total({ L, o }: { L: Lang; o: Order }) {
         </div>
       )}
       <Popover middle open={change.open} onClose={change.hide} label={t(L, 'changeItems')} className="w-125">
-        <div dir="rtl" className="p-2">
+        <div className="p-2">
           <h2 className="text-xl font-semibold">{t(L, 'changeItems')}</h2>
           {o.lines.map((l) => <Line key={l.productId} L={L} l={l} onSet={(qty) => { change.hide(); ask(qty ? 'order.change' : 'order.finished', qty ? { qty } : {}, { ...ids, productId: l.productId }); }} />)}
         </div>
@@ -135,7 +135,7 @@ function Line({ L, l, onSet }: { L: Lang; l: Order['lines'][number]; onSet: (qty
   return (
     <div className="flex min-h-18 items-center gap-3 border-t border-line first-of-type:border-0">
       <ProductImage image={l.image} name={l.name} size={44} faded={l.finished} />
-      <span className="flex min-w-0 flex-1 flex-col"><b className="truncate font-semibold">{l.name}</b><span className="text-[13px] text-ink-2">{l.finished ? t(L, 'isFinished') : unit(l.unit)}</span></span>
+      <span className="flex min-w-0 flex-1 flex-col"><b className="truncate font-semibold">{l.name}</b><span className="text-[13px] text-ink-2">{l.finished ? t(L, 'isFinished') : unit(L, l.unit)}</span></span>
       <Stepper L={L} name={l.name} value={num(qty)} onMore={() => setQty(qty + 1)} onLess={() => setQty(Math.max(1, qty - 1))} />
       {other ? <Button size={44} onClick={() => onSet(qty)}>{t(L, 'edit')}</Button> : <Button size={44} look="soft" onClick={() => onSet(0)}>{t(L, 'isFinished')}</Button>}
     </div>

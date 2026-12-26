@@ -8,7 +8,7 @@ import { drawerWord } from '@/components/command';
 import { Main, useShell } from '@/components/OwnerShell';
 import { Avatar, Button, Card, Empty, IconButton, Loaded, Money, Popover, cx, useToggle } from '@/components/ui';
 import { api } from '@/lib/api';
-import { num, t, today as todayDate, weekday, type Lang, type Word } from '@/lib/i18n';
+import { comma, fullStop, num, t, weekday, today as todayDate, type Lang, type Word } from '@/lib/i18n';
 import { clock } from '@/lib/orders';
 import { speak, stopSpeaking, useSpeaking } from '@/lib/speak';
 
@@ -45,7 +45,7 @@ function Sales({ L, d }: { L: Lang; d: Today }) {
   const speaking = useSpeaking();
   const rs = (w: Word, n: number) => `${t(L, w)} ${num(n)} ${t(L, 'rupees')}`;
   const words = [rs('salesToday', d.today.total), compared(d, L), rs('cash', d.today.cash), rs('onKhata', d.today.khata),
-    ...(d.collect.length ? [`${t(L, 'toCollect')}: ${d.collect.slice(0, 3).map((c) => `${c.name} ${num(c.due)}`).join('، ')}`] : []), rs('shouldBe', d.drawer.expected)].join('۔ ');
+    ...(d.collect.length ? [`${t(L, 'toCollect')}: ${d.collect.slice(0, 3).map((c) => `${c.name} ${num(c.due)}`).join(comma(L))}`] : []), rs('shouldBe', d.drawer.expected)].join(fullStop(L));
   return (
     <Card className="flex flex-wrap gap-x-15 gap-y-7 px-9 py-7">
       <div className="flex flex-[1_1_320px] flex-col justify-between gap-5.5">

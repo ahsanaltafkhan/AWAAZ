@@ -5,7 +5,7 @@
    "pa": "نواں گاہک احمد #",
    "ps": "نوی پېرودونکی احمد #",
    "sd": "نئون گراهڪ احمد #",
-   "skr": "نواں گاہک احمد #"
+   "skr": "نواں گاہک احمد #", "en": "Add a new customer Ahmed #"
   },
   "english": "Add a new customer Ahmed #",
   "actions": [
@@ -24,7 +24,7 @@
    "pa": "نواں گاہک بلال #",
    "ps": "نوی پېرودونکی بلال #",
    "sd": "نئون گراهڪ بلال #",
-   "skr": "نواں گاہک بلال #"
+   "skr": "نواں گاہک بلال #", "en": "Add a new customer Bilal #"
   },
   "english": "Add a new customer Bilal #",
   "actions": [
@@ -43,7 +43,7 @@
    "pa": "احمد نے بارہ ہزار روپئے دی سلائی مشین لئی تے دو ہزار روپئے دتے",
    "ps": "احمد د دولس زره روپیو د ګنډلو ماشین واخیست او دوه زره روپۍ یې ورکړې",
    "sd": "احمد ٻارهن هزار رپين جي سلائي مشين خريد ڪئي ۽ ٻه هزار رپيا ڏنا",
-   "skr": "احمد نے ٻارہاں ہزار روپے دی سلائی مشین گھدی تے ݙو ہزار روپے ݙتے"
+   "skr": "احمد نے ٻارہاں ہزار روپے دی سلائی مشین گھدی تے ݙو ہزار روپے ݙتے", "en": "Ahmed bought a sewing machine for 12000 rupees and paid 2000 rupees"
   },
   "english": "Ahmed bought a sewing machine for 12000 rupees and paid 2000 rupees",
   "actions": [
@@ -75,7 +75,7 @@
    "pa": "احمد نوں سلائی مشین دا بل گھل دیو",
    "ps": "احمد ته د ګنډلو ماشین بل ولېږه",
    "sd": "احمد کي سلائي مشين جو بل موڪليو",
-   "skr": "احمد کوں سلائی مشین دا بل بھیج ݙیو"
+   "skr": "احمد کوں سلائی مشین دا بل بھیج ݙیو", "en": "Send Ahmed a bill for a sewing machine"
   },
   "english": "Send Ahmed a bill for a sewing machine",
   "actions": [
@@ -99,7 +99,7 @@
    "pa": "احمد نے دو ہزار روپئے دتے",
    "ps": "احمد دوه زره روپۍ ورکړې",
    "sd": "احمد ٻه هزار رپيا ڏنا",
-   "skr": "احمد نے ݙو ہزار روپے ݙتے"
+   "skr": "احمد نے ݙو ہزار روپے ݙتے", "en": "Ahmed paid 2000 rupees"
   },
   "english": "Ahmed paid 2000 rupees",
   "actions": [
@@ -118,7 +118,7 @@
    "pa": "احمد نوں دس دیو پئی تہاڈی مشین تیار اے",
    "ps": "احمد ته ووایه چې ستاسو ماشین تیار دی",
    "sd": "احمد کي ٻڌايو ته توهان جي مشين تيار آهي",
-   "skr": "احمد کوں ݙساؤ جو تہاݙی مشین تیار ہے"
+   "skr": "احمد کوں ݙساؤ جو تہاݙی مشین تیار ہے", "en": "Tell Ahmed his machine is ready"
   },
   "english": "Tell Ahmed his machine is ready",
   "actions": [
@@ -137,7 +137,7 @@
    "pa": "احمد نوں یاد کراؤ",
    "ps": "احمد ته یادونه ولېږه",
    "sd": "احمد کي ياد ڏياريو",
-   "skr": "احمد کوں یاد ݙیواؤ"
+   "skr": "احمد کوں یاد ݙیواؤ", "en": "Send Ahmed a reminder"
   },
   "english": "Send Ahmed a reminder",
   "actions": [
@@ -155,7 +155,7 @@
    "pa": "احمد نوں بل وچ پنج سو روپئے دی رعایت دیو",
    "ps": "احمد ته په بل کې پنځه سوه روپۍ تخفیف ورکړه",
    "sd": "احمد کي بل ۾ پنج سو رپين جي رعايت ڏيو",
-   "skr": "احمد کوں بل اِچ پنج سو روپے دی رعایت ݙیو"
+   "skr": "احمد کوں بل اِچ پنج سو روپے دی رعایت ݙیو", "en": "Give Ahmed 500 rupees off his bill"
   },
   "english": "Give Ahmed 500 rupees off his bill",
   "actions": [
@@ -174,7 +174,7 @@
    "pa": "ایس مہینے کنہے پیسے نئیں دتے",
    "ps": "پدې میاشت کې چا پیسې نه دي ورکړې",
    "sd": "هن مهيني ڪنهن پئسا نه ڏنا آهن",
-   "skr": "ایں مہینے کئیں پیسے نہیں ݙتے"
+   "skr": "ایں مہینے کئیں پیسے نہیں ݙتے", "en": "Who has not paid this month?"
   },
   "english": "Who has not paid this month?",
   "actions": [
@@ -190,7 +190,7 @@
    "pa": "اج دی سیل کنی ہوئی",
    "ps": "نن ورځ خرڅلاو څومره وو",
    "sd": "اڄ جو وڪرو ڪيترو ٿيو",
-   "skr": "اڄ دی وِکری کتنی تھئی"
+   "skr": "اڄ دی وِکری کتنی تھئی", "en": "What are today's sales?"
   },
   "english": "What are today's sales?",
   "actions": [
@@ -208,7 +208,7 @@
    "pa": "چاہ دے پنجاہ پیکٹ چار سو روپئے فی پیکٹ دے حساب نال پا دیو",
    "ps": "د چایو پنځوس پاکټونه په څلور سوه روپۍ فی پاکټ اضافه کړه",
    "sd": "چانهه جا پنجاهه پيڪٽ چار سو رپيا في پيڪٽ جي حساب سان شامل ڪريو",
-   "skr": "چاہ دے پنجاہ پیکٹ چار سو روپے فی پیکٹ دے حساب نال پاؤ"
+   "skr": "چاہ دے پنجاہ پیکٹ چار سو روپے فی پیکٹ دے حساب نال پاؤ", "en": "Add 50 packets of tea at 400 rupees each"
   },
   "english": "Add 50 packets of tea at 400 rupees each",
   "actions": [
@@ -228,7 +228,7 @@
    "pa": "اج موسم کیہو جیہا رہے گا",
    "ps": "نن به هوا څنګه وي",
    "sd": "اڄ موسم ڪيئن رهندو",
-   "skr": "اڄ موسم کیجھاں راہسی"
+   "skr": "اڄ موسم کیجھاں راہسی", "en": "What will the weather be today?"
   },
   "english": "What will the weather be today?",
   "actions": [
@@ -244,7 +244,7 @@
    "pa": "دو کلو آلو، اک چاہ، چھے آنڈے",
    "ps": "دوه کیلو الو، یوه چای، شپږ هګۍ",
    "sd": "ٻه ڪلو پٽاٽا، هڪ چانهه، ڇهه آنا",
-   "skr": "ݙو کلو آلو، ہک چاہ، چھی آنے"
+   "skr": "ݙو کلو آلو، ہک چاہ، چھی آنے", "en": "two kilo potatoes, one tea, six eggs"
   },
   "english": "two kilo potatoes, one tea, six eggs",
   "actions": [
@@ -276,7 +276,7 @@
    "pa": "ادھا کلو ٹماٹر تے ڈھائی سو گرام مرچ",
    "ps": "نیم کیلو رومیان او دوه نیم سوه ګرامه مرچ",
    "sd": "اڌ ڪلو ٽماٽا ۽ اڍائي سئو گرام مرچ",
-   "skr": "ادھا کلو ٹماٹر تے ڈھائی سو گرام مرچ"
+   "skr": "ادھا کلو ٹماٹر تے ڈھائی سو گرام مرچ", "en": "half a kilo tomatoes and 250 grams of chilli"
   },
   "english": "half a kilo tomatoes and 250 grams of chilli",
   "actions": [
@@ -305,7 +305,7 @@
    "pa": "چاہ کڈھ دیو",
    "ps": "چای لرې کړه",
    "sd": "چانهه ڪڍي ڇڏيو",
-   "skr": "چاہ کڈھ ݙیو"
+   "skr": "چاہ کڈھ ݙیو", "en": "take the tea off"
   },
   "english": "take the tea off",
   "actions": [
@@ -323,7 +323,7 @@
    "pa": "آلو تن کلو کر دیو",
    "ps": "الو درې کیلو کړه",
    "sd": "پٽاٽا ٽي ڪلو ڪريو",
-   "skr": "آلو ترے کلو کر ݙیو"
+   "skr": "آلو ترے کلو کر ݙیو", "en": "make the potatoes three kilos"
   },
   "english": "make the potatoes three kilos",
   "actions": [
@@ -342,7 +342,7 @@
    "pa": "گاہک نے اک ہزار دِتے",
    "ps": "پېرودونکي زر روپۍ راکړې",
    "sd": "گراهڪ هڪ هزار ڏنا",
-   "skr": "گاہک نے ہک ہزار ݙتے"
+   "skr": "گاہک نے ہک ہزار ݙتے", "en": "the customer gave one thousand"
   },
   "english": "the customer gave one thousand",
   "actions": [
@@ -360,7 +360,7 @@
    "pa": "بل روک لوو",
    "ps": "بل وساته",
    "sd": "بل روڪي ڇڏيو",
-   "skr": "بل روک گھنو"
+   "skr": "بل روک گھنو", "en": "hold the bill"
   },
   "english": "hold the bill",
   "actions": [
@@ -376,7 +376,7 @@
    "pa": "روکیا بل کھولو",
    "ps": "ساتلی بل خلاص کړه",
    "sd": "روڪيل بل کوليو",
-   "skr": "روکیا ہویا بل کھولو"
+   "skr": "روکیا ہویا بل کھولو", "en": "open the held bill"
   },
   "english": "open the held bill",
   "actions": [
@@ -392,7 +392,7 @@
    "pa": "نقد مل گیا اے",
    "ps": "نغدې راغلې",
    "sd": "نقد ملي ويا",
-   "skr": "نقد مل ڳیا"
+   "skr": "نقد مل ڳیا", "en": "cash received"
   },
   "english": "cash received",
   "actions": [
@@ -408,7 +408,7 @@
    "pa": "احمد دے کھاتے وچ لکھ دیو",
    "ps": "د احمد په کهاته کې یې ولیکه",
    "sd": "احمد جي کاتي ۾ لکو",
-   "skr": "احمد دے کھاتے اِچ لکھ ݙیو"
+   "skr": "احمد دے کھاتے اِچ لکھ ݙیو", "en": "write it in Ahmed's khata"
   },
   "english": "write it in Ahmed's khata",
   "actions": [
@@ -426,7 +426,7 @@
    "pa": "احمد دا پرانا کھاتہ پنج ہزار روپئے اے",
    "ps": "د احمد زړه کهاته پنځه زره روپۍ ده",
    "sd": "احمد جو پراڻو کاتو پنج هزار رپيا آهي",
-   "skr": "احمد دا پراݨا کھاتہ پنج ہزار روپے ہے"
+   "skr": "احمد دا پراݨا کھاتہ پنج ہزار روپے ہے", "en": "Ahmed's old khata is 5000 rupees"
   },
   "english": "Ahmed's old khata is 5000 rupees",
   "actions": [
@@ -445,7 +445,7 @@
    "pa": "احمد کل پیسے دیوے گا",
    "ps": "احمد به سبا پیسې راکړي",
    "sd": "احمد سڀاڻي پئسا ڏيندو",
-   "skr": "احمد کل پیسے ݙیسی"
+   "skr": "احمد کل پیسے ݙیسی", "en": "Ahmed will pay tomorrow"
   },
   "english": "Ahmed will pay tomorrow",
   "actions": [
@@ -464,7 +464,7 @@
    "pa": "احمد دے کھاتے تے علی وی سامان لے سکدا اے",
    "ps": "د احمد په کهاته علی هم سودا اخیستلی شي",
    "sd": "احمد جي کاتي تي علي به سامان وٺي سگهي ٿو",
-   "skr": "احمد دے کھاتے تے علی وی سامان گھن سڳدے"
+   "skr": "احمد دے کھاتے تے علی وی سامان گھن سڳدے", "en": "Ali may also buy on Ahmed's khata"
   },
   "english": "Ali may also buy on Ahmed's khata",
   "actions": [
@@ -483,7 +483,7 @@
    "pa": "احمد دا پتہ گلی نمبر پنج لکھ لوو",
    "ps": "د احمد پته پنځمه کوڅه ولیکه",
    "sd": "احمد جو پتو گهٽي نمبر پنج لکو",
-   "skr": "احمد دا پتہ گلی نمبر پنج لکھ گھنو"
+   "skr": "احمد دا پتہ گلی نمبر پنج لکھ گھنو", "en": "write Ahmed's address: street number five"
   },
   "english": "write Ahmed's address: street number five",
   "actions": [
@@ -502,7 +502,7 @@
    "pa": "احمد دا آخری بل منسوخ کرو، غلطی نال لکھیا سی",
    "ps": "د احمد وروستی بل لغوه کړه، په غلطۍ لیکل شوی و",
    "sd": "احمد جو آخري بل رد ڪريو، غلطي سان لکيل هو",
-   "skr": "احمد دا آخری بل منسوخ کرو، غلطی نال لکھیا ہا"
+   "skr": "احمد دا آخری بل منسوخ کرو، غلطی نال لکھیا ہا", "en": "cancel Ahmed's last bill, it was written by mistake"
   },
   "english": "cancel Ahmed's last bill, it was written by mistake",
   "actions": [
@@ -521,7 +521,7 @@
    "pa": "احمد دی آخری ادائیگی منسوخ کرو، غلطی نال لکھی سی",
    "ps": "د احمد وروستۍ ورکړه لغوه کړه، په غلطۍ لیکل شوې وه",
    "sd": "احمد جي آخري ادائيگي رد ڪريو، غلطي سان لکيل هئي",
-   "skr": "احمد دی آخری ادائیگی منسوخ کرو، غلطی نال لکھی ہئی"
+   "skr": "احمد دی آخری ادائیگی منسوخ کرو، غلطی نال لکھی ہئی", "en": "cancel Ahmed's last payment, it was written by mistake"
   },
   "english": "cancel Ahmed's last payment, it was written by mistake",
   "actions": [
@@ -540,7 +540,7 @@
    "pa": "احمد دے پیسے مل گئے، قبول اے",
    "ps": "د احمد پیسې راورسېدې، قبول دي",
    "sd": "احمد جا پئسا مليا، قبول آهي",
-   "skr": "احمد دے پیسے مل ڳئے، قبول ہے"
+   "skr": "احمد دے پیسے مل ڳئے، قبول ہے", "en": "Ahmed's money came, accept it"
   },
   "english": "Ahmed's money came, accept it",
   "actions": [
@@ -558,7 +558,7 @@
    "pa": "احمد دے پیسے نئیں ملے",
    "ps": "د احمد پیسې نه دي راغلې",
    "sd": "احمد جا پئسا نه مليا",
-   "skr": "احمد دے پیسے نہیں ملے"
+   "skr": "احمد دے پیسے نہیں ملے", "en": "Ahmed's money did not come"
   },
   "english": "Ahmed's money did not come",
   "actions": [
@@ -576,7 +576,7 @@
    "pa": "احمد دا حساب سناؤ",
    "ps": "د احمد حساب واوروه",
    "sd": "احمد جو حساب ٻڌاءِ",
-   "skr": "احمد دا حساب سݨاؤ"
+   "skr": "احمد دا حساب سݨاؤ", "en": "tell me Ahmed's account"
   },
   "english": "tell me Ahmed's account",
   "actions": [
@@ -594,7 +594,7 @@
    "pa": "احمد دے کھاتے وچ لکھو، علی لے گیا اے",
    "ps": "د احمد په کهاته کې ولیکه، علی وړي دي",
    "sd": "احمد جي کاتي ۾ لکو، علي کڻي ويو آهي",
-   "skr": "احمد دے کھاتے اِچ لکھو، علی گھن ڳئے"
+   "skr": "احمد دے کھاتے اِچ لکھو، علی گھن ڳئے", "en": "write it in Ahmed's khata, Ali took it"
   },
   "english": "write it in Ahmed's khata, Ali took it",
   "actions": [
@@ -613,7 +613,7 @@
    "pa": "آلو ہُن نوے روپئے کلو اے",
    "ps": "الو اوس نوي روپۍ کیلو دي",
    "sd": "پٽاٽا هاڻي نوي رپيا ڪلو آهن",
-   "skr": "آلو ہݨ نوے روپے کلو ہے"
+   "skr": "آلو ہݨ نوے روپے کلو ہے", "en": "potatoes are now 90 rupees a kilo"
   },
   "english": "potatoes are now 90 rupees a kilo",
   "actions": [
@@ -632,7 +632,7 @@
    "pa": "چالی لیٹر دُدھ آیا",
    "ps": "څلوېښت لیتره شیدې راغلې",
    "sd": "چاليهه ليٽر کير آيو",
-   "skr": "چالھی لیٹر کھیر آیا"
+   "skr": "چالھی لیٹر کھیر آیا", "en": "40 litres of milk came"
   },
   "english": "40 litres of milk came",
   "actions": [
@@ -651,7 +651,7 @@
    "pa": "دُدھ دی آخری تاریخ پنج جنوری اے",
    "ps": "د شیدو وروستۍ نېټه پنځم جنوري ده",
    "sd": "کير جي آخري تاريخ پنج جنوري آهي",
-   "skr": "کھیر دی آخری تاریخ پنج جنوری ہے"
+   "skr": "کھیر دی آخری تاریخ پنج جنوری ہے", "en": "the milk expires on 5 January"
   },
   "english": "the milk expires on 5 January",
   "actions": [
@@ -670,7 +670,7 @@
    "pa": "عام سامان لکھ لوو",
    "ps": "عام توکي ولیکه",
    "sd": "عام سامان لکي ڇڏيو",
-   "skr": "عام سامان لکھ گھنو"
+   "skr": "عام سامان لکھ گھنو", "en": "add the common items"
   },
   "english": "add the common items",
   "actions": [
@@ -686,7 +686,7 @@
    "pa": "ویہہ لیٹر دُدھ منگوانا اے",
    "ps": "شل لیتره شیدې رانیول دي",
    "sd": "ويهه ليٽر کير گهرائڻو آهي",
-   "skr": "ویہہ لیٹر کھیر منگواوݨا ہے"
+   "skr": "ویہہ لیٹر کھیر منگواوݨا ہے", "en": "20 litres of milk must be ordered"
   },
   "english": "20 litres of milk must be ordered",
   "actions": [
@@ -705,7 +705,7 @@
    "pa": "دُدھ نئیں منگوانا",
    "ps": "شیدې مه رانیسه",
    "sd": "کير نه گهرائڻو آهي",
-   "skr": "کھیر نہیں منگواوݨا"
+   "skr": "کھیر نہیں منگواوݨا", "en": "do not order milk"
   },
   "english": "do not order milk",
   "actions": [
@@ -723,7 +723,7 @@
    "pa": "کیہہ کیہہ منگوانا اے؟",
    "ps": "څه څه رانیول دي؟",
    "sd": "ڇا ڇا گهرائڻو آهي؟",
-   "skr": "کیا کیا منگواوݨا ہے؟"
+   "skr": "کیا کیا منگواوݨا ہے؟", "en": "what must be ordered?"
   },
   "english": "what must be ordered?",
   "actions": [
@@ -733,20 +733,20 @@
    }
   ]
  },
-  {"say": {"ur": "ثنا کا آرڈر قبول ہے، دودھ نہیں ہے", "pa": "ثنا دا آرڈر قبول اے، دُدھ نئیں اے", "ps": "د ثنا آرډر قبول دی، شیدې نشته", "sd": "ثنا جو آرڊر قبول آهي، کير ناهي", "skr": "ثنا دا آرڈر قبول ہے، کھیر کائنی"}, "english": "Sana's order is accepted, there is no milk", "actions": [{"type": "order.accept", "params": {"customerName": "ثنا"}}, {"type": "order.finished", "params": {"customerName": "ثنا", "productName": "دودھ"}}]},
-  {"say": {"ur": "ثنا کا آرڈر قبول ہے", "pa": "ثنا دا آرڈر قبول اے", "ps": "د ثنا آرډر قبول دی", "sd": "ثنا جو آرڊر قبول آهي", "skr": "ثنا دا آرڈر قبول ہے"}, "english": "Sana's order is accepted", "actions": [{"type": "order.accept", "params": {"customerName": "ثنا"}}]},
-  {"say": {"ur": "ثنا کا آرڈر نہیں کر سکتا", "pa": "ثنا دا آرڈر نئیں کر سکدا", "ps": "د ثنا آرډر نه شم کولی", "sd": "ثنا جو آرڊر نٿو ڪري سگهان", "skr": "ثنا دا آرڈر نہیں کر سڳدا"}, "english": "I cannot do Sana's order", "actions": [{"type": "order.refuse", "params": {"customerName": "ثنا"}}]},
-  {"say": {"ur": "ثنا کے آرڈر میں آلو ایک کلو کر دو", "pa": "ثنا دے آرڈر وچ آلو اک کلو کر دیو", "ps": "د ثنا په آرډر کې الوګان یو کیلو کړه", "sd": "ثنا جي آرڊر ۾ پٽاٽا هڪ ڪلو ڪري ڇڏيو", "skr": "ثنا دے آرڈر اِچ آلو ہک کلو کر ݙیو"}, "english": "in Sana's order make the potatoes one kilo", "actions": [{"type": "order.change", "params": {"customerName": "ثنا", "productName": "آلو", "qty": 1, "unit": "kg"}}]},
-  {"say": {"ur": "ثنا کا آرڈر تیار ہے", "pa": "ثنا دا آرڈر تیار اے", "ps": "د ثنا آرډر تیار دی", "sd": "ثنا جو آرڊر تيار آهي", "skr": "ثنا دا آرڈر تیار ہے"}, "english": "Sana's order is ready", "actions": [{"type": "order.ready", "params": {"customerName": "ثنا"}}]},
-  {"say": {"ur": "ثنا کا آرڈر نکل گیا", "pa": "ثنا دا آرڈر نکل گیا", "ps": "د ثنا آرډر روان شو", "sd": "ثنا جو آرڊر نڪري ويو", "skr": "ثنا دا آرڈر نکل ڳیا"}, "english": "Sana's order has left", "actions": [{"type": "order.onway", "params": {"customerName": "ثنا"}}]},
-  {"say": {"ur": "ثنا کا آرڈر پہنچ گیا", "pa": "ثنا دا آرڈر اپڑ گیا", "ps": "د ثنا آرډر ورسېد", "sd": "ثنا جو آرڊر پهچي ويو", "skr": "ثنا دا آرڈر پُڄ ڳیا"}, "english": "Sana's order was delivered", "actions": [{"type": "order.delivered", "params": {"customerName": "ثنا"}}]},
-  {"say": {"ur": "آن لائن آرڈر بند کر دو", "pa": "آن لائن آرڈر بند کر دیو", "ps": "آنلاین آرډرونه بند کړئ", "sd": "آن لائن آرڊر بند ڪري ڇڏيو", "skr": "آن لائن آرڈر بند کر ݙیو"}, "english": "close online orders", "actions": [{"type": "orders.close", "params": {}}]},
-  {"say": {"ur": "آن لائن آرڈر کھول دو", "pa": "آن لائن آرڈر کھول دیو", "ps": "آنلاین آرډرونه خلاص کړئ", "sd": "آن لائن آرڊر کولي ڇڏيو", "skr": "آن لائن آرڈر کھول ݙیو"}, "english": "open online orders", "actions": [{"type": "orders.open", "params": {}}]},
-  {"say": {"ur": "کون سے آرڈر آئے ہیں؟", "pa": "کیہڑے آرڈر آئے نیں؟", "ps": "کوم آرډرونه راغلي دي؟", "sd": "ڪهڙا آرڊر آيا آهن؟", "skr": "کیڑھے آرڈر آئے ہن؟"}, "english": "which orders came?", "actions": [{"type": "report.orders", "params": {}}]},
-  {"say": {"ur": "دو کلو آلو، چھ انڈے اور ایک ڈبل روٹی", "pa": "دو کلو آلو، چھ آنڈے تے اک ڈبل روٹی", "ps": "دوه کیلو الوګان، شپږ هګۍ او یوه ډبل روټۍ", "sd": "ٻه ڪلو پٽاٽا، ڇهه آنا ۽ هڪ ڊبل روٽي", "skr": "ݙو کلو آلو، چھی آنے تے ہک ڈبل روٹی"}, "english": "two kilo potatoes, six eggs and one bread", "actions": [{"type": "bill.add", "params": {"items": [{"productName": "آلو", "qty": 2, "unit": "kg"}, {"productName": "انڈے", "qty": 6}, {"productName": "ڈبل روٹی", "qty": 1}]}}]},
-  {"say": {"ur": "گلے میں سترہ ہزار ایک سو دس روپے ہیں", "pa": "گلے وچ ستاراں ہزار اک سو دس روپئے نیں", "ps": "په صندوق کې اوولس زره یو سل لس روپۍ دي", "sd": "گلي ۾ سترهن هزار هڪ سئو ڏهه رپيا آهن", "skr": "گلے اِچ ستارہاں ہزار ہک سو ݙاہ روپے ہِن"}, "english": "there are seventeen thousand one hundred and ten rupees in the drawer", "actions": [{"type": "day.close", "params": {"amount": 17110}}]},
-  {"say": {"ur": "صبح گلے میں دو ہزار روپے تھے", "pa": "سویرے گلے وچ دو ہزار روپے سن", "ps": "سهار په صندوق کې دوه زره روپۍ وې", "sd": "صبح جو گلي ۾ ٻه هزار روپيا هئا", "skr": "سویر کوں گلے اِچ ݙو ہزار روپے ہن"}, "english": "there were two thousand rupees in the drawer in the morning", "actions": [{"type": "cash.opening", "params": {"amount": 2000}}]},
-  {"say": {"ur": "گلے سے پانچ سو روپے بجلی کے بل کے لیے نکالے", "pa": "گلے وچوں پنج سو روپے بجلی دے بل لئی کڈھے", "ps": "له صندوق نه مې پنځه سوه روپۍ د برېښنا د بل لپاره واخیستل", "sd": "گلي مان پنج سؤ روپيا بجليءَ جي بل لاءِ ڪڍيا", "skr": "گلے وچوں پنج سو روپے بجلی دے بل کیتے کڈھے"}, "english": "I took five hundred rupees from the drawer for the electricity bill", "actions": [{"type": "cash.out", "params": {"amount": 500, "reason": "بجلی کا بل"}}]},
-  {"say": {"ur": "گلے سے پیسے نہیں نکالے، غلطی سے لکھا", "pa": "گلے وچوں پیسے نئیں کڈھے، غلطی نال لکھیا", "ps": "له صندوق نه مې پیسې نه دي اخیستي، په غلطۍ ولیکل شو", "sd": "گلي مان پئسا نه ڪڍيا، غلطيءَ سان لکيو", "skr": "گلے وچوں پیسے نہیں کڈھے، غلطی نال لکھیا"}, "english": "no money was taken from the drawer, it was written by mistake", "actions": [{"type": "cash.cancel", "params": {}}]},
-  {"say": {"ur": "آج کس سے پیسے لینے ہیں؟", "pa": "اج کیہدے کولوں پیسے لینے نیں؟", "ps": "نن له چا پیسې واخلم؟", "sd": "اڄ ڪنهن کان پئسا وٺڻا آهن؟", "skr": "اج کیندے کولوں پیسے گھننے ہن؟"}, "english": "from whom should I collect money today?", "actions": [{"type": "report.collect", "params": {}}]}
+  {"say": {"ur": "ثنا کا آرڈر قبول ہے، دودھ نہیں ہے", "pa": "ثنا دا آرڈر قبول اے، دُدھ نئیں اے", "ps": "د ثنا آرډر قبول دی، شیدې نشته", "sd": "ثنا جو آرڊر قبول آهي، کير ناهي", "skr": "ثنا دا آرڈر قبول ہے، کھیر کائنی", "en": "Sana's order is accepted, there is no milk"}, "english": "Sana's order is accepted, there is no milk", "actions": [{"type": "order.accept", "params": {"customerName": "ثنا"}}, {"type": "order.finished", "params": {"customerName": "ثنا", "productName": "دودھ"}}]},
+  {"say": {"ur": "ثنا کا آرڈر قبول ہے", "pa": "ثنا دا آرڈر قبول اے", "ps": "د ثنا آرډر قبول دی", "sd": "ثنا جو آرڊر قبول آهي", "skr": "ثنا دا آرڈر قبول ہے", "en": "Sana's order is accepted"}, "english": "Sana's order is accepted", "actions": [{"type": "order.accept", "params": {"customerName": "ثنا"}}]},
+  {"say": {"ur": "ثنا کا آرڈر نہیں کر سکتا", "pa": "ثنا دا آرڈر نئیں کر سکدا", "ps": "د ثنا آرډر نه شم کولی", "sd": "ثنا جو آرڊر نٿو ڪري سگهان", "skr": "ثنا دا آرڈر نہیں کر سڳدا", "en": "I cannot do Sana's order"}, "english": "I cannot do Sana's order", "actions": [{"type": "order.refuse", "params": {"customerName": "ثنا"}}]},
+  {"say": {"ur": "ثنا کے آرڈر میں آلو ایک کلو کر دو", "pa": "ثنا دے آرڈر وچ آلو اک کلو کر دیو", "ps": "د ثنا په آرډر کې الوګان یو کیلو کړه", "sd": "ثنا جي آرڊر ۾ پٽاٽا هڪ ڪلو ڪري ڇڏيو", "skr": "ثنا دے آرڈر اِچ آلو ہک کلو کر ݙیو", "en": "in Sana's order make the potatoes one kilo"}, "english": "in Sana's order make the potatoes one kilo", "actions": [{"type": "order.change", "params": {"customerName": "ثنا", "productName": "آلو", "qty": 1, "unit": "kg"}}]},
+  {"say": {"ur": "ثنا کا آرڈر تیار ہے", "pa": "ثنا دا آرڈر تیار اے", "ps": "د ثنا آرډر تیار دی", "sd": "ثنا جو آرڊر تيار آهي", "skr": "ثنا دا آرڈر تیار ہے", "en": "Sana's order is ready"}, "english": "Sana's order is ready", "actions": [{"type": "order.ready", "params": {"customerName": "ثنا"}}]},
+  {"say": {"ur": "ثنا کا آرڈر نکل گیا", "pa": "ثنا دا آرڈر نکل گیا", "ps": "د ثنا آرډر روان شو", "sd": "ثنا جو آرڊر نڪري ويو", "skr": "ثنا دا آرڈر نکل ڳیا", "en": "Sana's order has left"}, "english": "Sana's order has left", "actions": [{"type": "order.onway", "params": {"customerName": "ثنا"}}]},
+  {"say": {"ur": "ثنا کا آرڈر پہنچ گیا", "pa": "ثنا دا آرڈر اپڑ گیا", "ps": "د ثنا آرډر ورسېد", "sd": "ثنا جو آرڊر پهچي ويو", "skr": "ثنا دا آرڈر پُڄ ڳیا", "en": "Sana's order was delivered"}, "english": "Sana's order was delivered", "actions": [{"type": "order.delivered", "params": {"customerName": "ثنا"}}]},
+  {"say": {"ur": "آن لائن آرڈر بند کر دو", "pa": "آن لائن آرڈر بند کر دیو", "ps": "آنلاین آرډرونه بند کړئ", "sd": "آن لائن آرڊر بند ڪري ڇڏيو", "skr": "آن لائن آرڈر بند کر ݙیو", "en": "close online orders"}, "english": "close online orders", "actions": [{"type": "orders.close", "params": {}}]},
+  {"say": {"ur": "آن لائن آرڈر کھول دو", "pa": "آن لائن آرڈر کھول دیو", "ps": "آنلاین آرډرونه خلاص کړئ", "sd": "آن لائن آرڊر کولي ڇڏيو", "skr": "آن لائن آرڈر کھول ݙیو", "en": "open online orders"}, "english": "open online orders", "actions": [{"type": "orders.open", "params": {}}]},
+  {"say": {"ur": "کون سے آرڈر آئے ہیں؟", "pa": "کیہڑے آرڈر آئے نیں؟", "ps": "کوم آرډرونه راغلي دي؟", "sd": "ڪهڙا آرڊر آيا آهن؟", "skr": "کیڑھے آرڈر آئے ہن؟", "en": "which orders came?"}, "english": "which orders came?", "actions": [{"type": "report.orders", "params": {}}]},
+  {"say": {"ur": "دو کلو آلو، چھ انڈے اور ایک ڈبل روٹی", "pa": "دو کلو آلو، چھ آنڈے تے اک ڈبل روٹی", "ps": "دوه کیلو الوګان، شپږ هګۍ او یوه ډبل روټۍ", "sd": "ٻه ڪلو پٽاٽا، ڇهه آنا ۽ هڪ ڊبل روٽي", "skr": "ݙو کلو آلو، چھی آنے تے ہک ڈبل روٹی", "en": "two kilo potatoes, six eggs and one bread"}, "english": "two kilo potatoes, six eggs and one bread", "actions": [{"type": "bill.add", "params": {"items": [{"productName": "آلو", "qty": 2, "unit": "kg"}, {"productName": "انڈے", "qty": 6}, {"productName": "ڈبل روٹی", "qty": 1}]}}]},
+  {"say": {"ur": "گلے میں سترہ ہزار ایک سو دس روپے ہیں", "pa": "گلے وچ ستاراں ہزار اک سو دس روپئے نیں", "ps": "په صندوق کې اوولس زره یو سل لس روپۍ دي", "sd": "گلي ۾ سترهن هزار هڪ سئو ڏهه رپيا آهن", "skr": "گلے اِچ ستارہاں ہزار ہک سو ݙاہ روپے ہِن", "en": "there are seventeen thousand one hundred and ten rupees in the drawer"}, "english": "there are seventeen thousand one hundred and ten rupees in the drawer", "actions": [{"type": "day.close", "params": {"amount": 17110}}]},
+  {"say": {"ur": "صبح گلے میں دو ہزار روپے تھے", "pa": "سویرے گلے وچ دو ہزار روپے سن", "ps": "سهار په صندوق کې دوه زره روپۍ وې", "sd": "صبح جو گلي ۾ ٻه هزار روپيا هئا", "skr": "سویر کوں گلے اِچ ݙو ہزار روپے ہن", "en": "there were two thousand rupees in the drawer in the morning"}, "english": "there were two thousand rupees in the drawer in the morning", "actions": [{"type": "cash.opening", "params": {"amount": 2000}}]},
+  {"say": {"ur": "گلے سے پانچ سو روپے بجلی کے بل کے لیے نکالے", "pa": "گلے وچوں پنج سو روپے بجلی دے بل لئی کڈھے", "ps": "له صندوق نه مې پنځه سوه روپۍ د برېښنا د بل لپاره واخیستل", "sd": "گلي مان پنج سؤ روپيا بجليءَ جي بل لاءِ ڪڍيا", "skr": "گلے وچوں پنج سو روپے بجلی دے بل کیتے کڈھے", "en": "I took five hundred rupees from the drawer for the electricity bill"}, "english": "I took five hundred rupees from the drawer for the electricity bill", "actions": [{"type": "cash.out", "params": {"amount": 500, "reason": "بجلی کا بل"}}]},
+  {"say": {"ur": "گلے سے پیسے نہیں نکالے، غلطی سے لکھا", "pa": "گلے وچوں پیسے نئیں کڈھے، غلطی نال لکھیا", "ps": "له صندوق نه مې پیسې نه دي اخیستي، په غلطۍ ولیکل شو", "sd": "گلي مان پئسا نه ڪڍيا، غلطيءَ سان لکيو", "skr": "گلے وچوں پیسے نہیں کڈھے، غلطی نال لکھیا", "en": "no money was taken from the drawer, it was written by mistake"}, "english": "no money was taken from the drawer, it was written by mistake", "actions": [{"type": "cash.cancel", "params": {}}]},
+  {"say": {"ur": "آج کس سے پیسے لینے ہیں؟", "pa": "اج کیہدے کولوں پیسے لینے نیں؟", "ps": "نن له چا پیسې واخلم؟", "sd": "اڄ ڪنهن کان پئسا وٺڻا آهن؟", "skr": "اج کیندے کولوں پیسے گھننے ہن؟", "en": "from whom should I collect money today?"}, "english": "from whom should I collect money today?", "actions": [{"type": "report.collect", "params": {}}]}
 ]

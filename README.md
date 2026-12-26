@@ -1,7 +1,7 @@
 # Kiryana shop app (copied from Awaaz Business)
 
 A web app for **one kiryana shop**: selling, khata, online orders, items and closing the day. The owner works by voice or
-with buttons, in **Urdu, Punjabi, Pashto, Sindhi or Saraiki**. Money and stock change only after the owner says or presses
+with buttons, in **Urdu, Punjabi, Pashto, Sindhi, Saraiki or English**. Money and stock change only after the owner says or presses
 yes. Customers log in with their phone number to see their khata, order from the shop and write to it.
 
 CSC337 Advanced Web Technologies, semester project.
@@ -40,7 +40,7 @@ To switch between Gemini and mock mode, change `AI_PROVIDER` in `.env` and run `
 | گلے میں سترہ ہزار ایک سو دس روپے ہیں | Closes the day and shows the difference |
 
 To see the customer's side, open a private window, choose گاہک (customer) and log in with `03211234567`. Mock mode
-knows these sentences in all five languages: `api/src/modules/voice/mockSentences.json`.
+knows these sentences in all six languages: `api/src/modules/voice/mockSentences.json`.
 
 ## How it works
 
@@ -56,7 +56,7 @@ api/src/
              audit       a record of every event
              events      which Kafka group handles which topic
   platform/  shared parts: Kafka, Redis, Socket.IO, MongoDB, logs, metrics, security
-web/src/     app/ (pages)  components/ (chat, voice sheet)  lib/ (API, recorder, words in five languages)
+web/src/     app/ (pages)  components/ (chat, voice sheet)  lib/ (API, recorder, words in six languages)
 ```
 
 A voice command goes through four stages, then waits:

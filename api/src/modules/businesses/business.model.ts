@@ -1,8 +1,8 @@
 // The business IS the tenant: its _id is the tenantId on every tenant-owned record.
 import { Schema, model, type InferSchemaType, Types } from 'mongoose';
 
-// Language codes: Urdu, Punjabi (Shahmukhi script), Pashto, Sindhi, Saraiki.
-export const LANGUAGES = ['ur', 'pa', 'ps', 'sd', 'skr'] as const;
+// Language codes: Urdu, Punjabi (Shahmukhi script), Pashto, Sindhi, Saraiki, English.
+export const LANGUAGES = ['ur', 'pa', 'ps', 'sd', 'skr', 'en'] as const;
 export type Language = (typeof LANGUAGES)[number];
 
 const businessSchema = new Schema(

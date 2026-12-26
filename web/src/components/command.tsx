@@ -3,7 +3,7 @@
 // finished command looks in the assistant chat.
 import { useEffect, useState } from 'react';
 import { Check, ChevronLeft, Loader2, Mic, Pencil, Plus, RotateCcw, Square, X } from 'lucide-react';
-import { actionAsk, dayName, num, say, t, unit, type Lang, type Word } from '@/lib/i18n';
+import { actionAsk, comma, dayName, fullStop, num, quoted, say, t, unit, type Lang, type Word } from '@/lib/i18n';
 import { orderSays } from '@/lib/orders';
 import { bubble } from './chat';
 import { Button, IconButton, Money, ProductImage, cx, useDialog } from './ui';
@@ -33,10 +33,10 @@ function actionRows(a: any, L: Lang): Row[] {
   add('customer', a.customer?.name, a.entry ? undefined : p.customerName ? 'customerName' : 'name');   // the customer of a written entry cannot be changed
   add('name', p.newName, 'newName');
   add('phone', p.phone && <span className="num">{p.phone.replace(/^\+92/, '0')}</span>, 'phone');
-  for (const [k, it] of (a.items ?? []).entries()) rows.push({ label: it.name, value: it.finished ? t(L, 'isFinished') : <><span className="num">{num(it.qty)}</span> {unit(it.unit)}</>, part: a.bill || p.items ? `${a.index}:${a.bill ? 'bill' : 'items'}[${k}]` : undefined });
+  for (const [k, it] of (a.items ?? []).entries()) rows.push({ label: it.name, value: it.finished ? t(L, 'isFinished') : <><span className="num">{num(it.qty)}</span> {unit(L, it.unit)}</>, part: a.bill || p.items ? `${a.index}:${a.bill ? 'bill' : 'items'}[${k}]` : undefined });
   add('item', a.product?.name, p.productName ? 'productName' : 'name');
   if (a.order && a.items) { add('payment', t(L, a.order.pay === 'khata' ? 'toKhata' : 'cash')); add('delivery', a.order.deliver === 'home' ? a.order.address : t(L, 'pickup')); }
-  if (p.qty != null) add('qty', <><span className="num">{num(p.qty)}</span> {unit(a.product?.unit)}</>, 'qty');
+  if (p.qty != null) add('qty', <><span className="num">{num(p.qty)}</span> {unit(L, a.product?.unit)}</>, 'qty');
   if (a.type === 'payment.record' || a.type === 'invoice.discount' || a.type === 'khata.opening' || a.type.startsWith('cash.') && p.amount != null || a.type === 'day.close') add('amount', <span className="num">{num(p.amount)} Rs</span>, 'amount');
   if (a.drawer) { add('shouldBe', <span className="num">{num(a.drawer.expected)} Rs</span>); add(drawerWord(a.drawer.difference), <span className="num">{num(Math.abs(a.drawer.difference))} Rs</span>); }
   add('promiseDay', p.promiseDate && dayName(p.promiseDate, L), 'promiseDate');
@@ -62,15 +62,15 @@ export function spoken(c: Command, L: Lang): string | null {
   else if (c.status === 'needs_choice') parts.push(say(L, c.choice!.question), ...c.choice!.options.map((o) => o.label));
   else if (c.status === 'awaiting_confirmation') {
     for (const a of c.actions!.filter((x) => x.kind === 'change')) {
-      const items = (a.items ?? []).filter((it: any) => !it.finished).map((it: any) => `${num(it.qty)} ${unit(it.unit)} ${it.name}`);
+      const items = (a.items ?? []).filter((it: any) => !it.finished).map((it: any) => `${num(it.qty)} ${unit(L, it.unit)} ${it.name}`);
       const amount = amountOf(a);
-      parts.push([...items, amount != null && `${num(amount)} ${t(L, 'rupees')}`, a.drawer && `${t(L, drawerWord(a.drawer.difference))}${a.drawer.difference ? ` ${num(Math.abs(a.drawer.difference))} ${t(L, 'rupees')}` : ''}`, a.product?.name, !a.items && !a.product && !amount && a.params.text].filter(Boolean).join('، '), askOf(a, L));
+      parts.push([...items, amount != null && `${num(amount)} ${t(L, 'rupees')}`, a.drawer && `${t(L, drawerWord(a.drawer.difference))}${a.drawer.difference ? ` ${num(Math.abs(a.drawer.difference))} ${t(L, 'rupees')}` : ''}`, a.product?.name, !a.items && !a.product && !amount && a.params.text].filter(Boolean).join(comma(L)), askOf(a, L));
     }
     parts.push(...c.notes.map((n) => say(L, n)));
   } else if (c.status === 'answered') {
     for (const a of c.answer ?? []) { const rows = answerRows(a.type, a.data, L); parts.push(...(rows.length ? rows.map(([k, v]) => `${textOf(k)}: ${textOf(v)}`) : [t(L, 'nothingYet')])); }
   } else if (['rejected', 'failed', 'needs_repeat'].includes(c.status) && c.message) parts.push(say(L, c.message));
-  return parts.filter(Boolean).join('۔ ').slice(0, 600) || null;
+  return parts.filter(Boolean).join(fullStop(L)).slice(0, 600) || null;
 }
 
 /** One confirmation for every money or stock change: pictures, question, amount, and one row per part. */
@@ -159,7 +159,7 @@ export function VoiceSheet({ L, recording, sending, cmd, error, acting, answerin
     body = (
       <>
         <h3 role="alert" className="text-center text-2xl font-bold">{say(L, error ?? cmd?.message ?? { code: 'CONFIRMATION_EXPIRED' })}</h3>
-        {cmd?.transcript && !error && <p dir="auto" className="text-center text-ink-2">”{cmd.transcript}“</p>}
+        {cmd?.transcript && !error && <p dir="auto" className="text-center text-ink-2">{quoted(L, cmd.transcript ?? '')}</p>}
         <div className="self-center"><IconButton look="main" size={64} icon={Mic} label={t(L, 'again')} onClick={onAgain} /></div>
         {closeButton}
       </>
@@ -176,7 +176,7 @@ export function VoiceSheet({ L, recording, sending, cmd, error, acting, answerin
     body = (
       <>
         <h3 className="text-center text-3xl font-bold">{say(L, cmd.clarification!.question)}</h3>
-        <p dir="auto" className="text-center text-ink-2">”{cmd.transcript}“</p>
+        <p dir="auto" className="text-center text-ink-2">{quoted(L, cmd.transcript ?? '')}</p>
         <div className="self-center"><IconButton look="main" size={64} icon={Mic} label={t(L, 'press')} onClick={onAnswer} /></div>
         {typable && (
           <form className="flex w-full gap-2" onSubmit={(e) => {
@@ -212,7 +212,7 @@ export function VoiceSheet({ L, recording, sending, cmd, error, acting, answerin
           {cmd.choice!.options.map((o) => (
             <button key={o.id} type="button" disabled={acting} onClick={() => onAct('choose', o.id)} className="flex min-h-20 w-full items-center gap-4 border-b border-line px-5 text-start">
               <span className="grid size-12 shrink-0 place-items-center rounded-full bg-white text-xl leading-none font-semibold">{o.label[0]}</span>
-              <span className="flex flex-1 flex-col"><span className="text-lg font-semibold">{o.label}</span><span className="num self-start text-sm text-ink-2">{o.detail?.replace('owes ', '')}</span></span><ChevronLeft aria-hidden />
+              <span className="flex flex-1 flex-col"><span className="text-lg font-semibold">{o.label}</span><span className="num self-start text-sm text-ink-2">{o.detail?.replace('owes ', '')}</span></span><ChevronLeft className="ltr:-scale-x-100" aria-hidden />
             </button>
           ))}
           {cmd.choice!.allowNew && <button type="button" disabled={acting} onClick={() => onAct('choose', 'new')} className="flex min-h-18 w-full items-center gap-4 px-5 text-lg font-medium"><span className="grid w-12 place-items-center"><Plus aria-hidden /></span>{t(L, 'addNew')}</button>}
@@ -221,10 +221,10 @@ export function VoiceSheet({ L, recording, sending, cmd, error, acting, answerin
       </>
     );
   } else if (s === 'answered') {
-    body = <><p dir="auto" className="text-center text-ink-2">”{cmd.transcript}“</p><Answers c={cmd} L={L} /><Button look="soft" size={52} onClick={onClose}>{t(L, 'close')}</Button></>;
+    body = <><p dir="auto" className="text-center text-ink-2">{quoted(L, cmd.transcript ?? '')}</p><Answers c={cmd} L={L} /><Button look="soft" size={52} onClick={onClose}>{t(L, 'close')}</Button></>;
   } else body = <Confirm {...{ L, cmd, acting, answering, recording, typing, again, onAgain, onClose, onSay }} onAct={onAct} onType={onTypePart} />;   // awaiting_confirmation
   return (
-    <div dir="rtl" className="fixed inset-0 z-40 grid place-items-center bg-page/72 p-5 backdrop-blur-lg">
+    <div className="fixed inset-0 z-40 grid place-items-center bg-page/72 p-5 backdrop-blur-lg">
       <div ref={box} tabIndex={-1} role="dialog" aria-modal="true" aria-label={t(L, 'press')} className="flex max-h-[calc(100dvh-2.5rem)] w-full max-w-130 flex-col gap-4 overflow-y-auto rounded-[36px] bg-white px-8 pt-9 pb-7 shadow-dialog outline-none">{body}</div>
     </div>
   );
@@ -239,12 +239,12 @@ function answerRows(type: string, d: any, L: Lang): [string, React.ReactNode][] 
     case 'report.pending_dues': return [...d.customers.map((c: any) => [c.customerName, money(c.due)]), [t(L, 'total'), money(d.totalDue)]];
     case 'report.best_customer': return d.customers.map((c: any) => [c.customerName, money(c.spent)]);
     case 'report.daily_sales': return [[t(L, 'salesToday'), money(d.salesTotal)], [t(L, 'bills'), money(d.invoiceCount)], [t(L, 'received'), money(d.paymentsReceived)]];
-    case 'report.daily_summary': return [[t(L, 'salesToday'), money(d.salesTotal)], [t(L, 'received'), money(d.paymentsReceived)], [t(L, 'dues'), money(d.pendingDuesTotal)], [t(L, 'newCustomers'), money(d.newCustomers)], [t(L, 'lowStock'), d.lowStockItems.join('، ') || money(0)]];
-    case 'report.inventory': return d.items.map((p: any) => [p.name, <>{money(p.stockQty)} {unit(p.unit)}</>]);
+    case 'report.daily_summary': return [[t(L, 'salesToday'), money(d.salesTotal)], [t(L, 'received'), money(d.paymentsReceived)], [t(L, 'dues'), money(d.pendingDuesTotal)], [t(L, 'newCustomers'), money(d.newCustomers)], [t(L, 'lowStock'), d.lowStockItems.join(comma(L)) || money(0)]];
+    case 'report.inventory': return d.items.map((p: any) => [p.name, <>{money(p.stockQty)} {unit(L, p.unit)}</>]);
     case 'report.collect': return list.map((c) => [c.name, money(c.due)]);
     case 'report.orders': return list.map((o) => [o.customerName, <>{money(o.total)} · {t(L, orderSays(o.status))}</>]);
-    case 'report.shopping': return list.map((x) => [x.name, <>{money(x.qty)} {unit(x.unit)}</>]);
-    case 'product.search': return list.map((p) => [p.name, <>{money(p.stockQty)} {unit(p.unit)}</>]);
+    case 'report.shopping': return list.map((x) => [x.name, <>{money(x.qty)} {unit(L, x.unit)}</>]);
+    case 'product.search': return list.map((p) => [p.name, <>{money(p.stockQty)} {unit(L, p.unit)}</>]);
     case 'customer.search': return list.map((c) => [c.name, <span key="p" className="num">{c.phone?.replace(/^\+92/, '0')}</span>]);
     case 'invoice.search': return list.map((i) => [i.customer?.name ?? i.customerName, <>{money(i.total)} · {t(L, i.status)}</>]);
     case 'invoice.get': return d ? [[d.customerName, <span key="n" className="num">{d.invoiceNumber}</span>], [t(L, 'total'), money(d.total)], [t(L, 'paidSoFar'), money(d.paid)], [t(L, 'left'), money(d.balance)]] : [];

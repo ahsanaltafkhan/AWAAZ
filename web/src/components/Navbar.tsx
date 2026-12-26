@@ -21,7 +21,7 @@ export function Navbar({ L, shopName, path, chats, orders, onPick, onSignOut, on
   const unread = chats.filter((c) => c.unread);
   const count: Record<string, number> = { '/owner/khata': unread.length, '/owner/orders': orders.length };
   return (
-    <header dir="rtl" className="sticky top-0 z-20 flex min-h-19 flex-wrap items-center justify-between gap-x-5 gap-y-2.5 border-b border-line bg-white px-7 py-2.5">
+    <header className="sticky top-0 z-20 flex min-h-19 flex-wrap items-center justify-between gap-x-5 gap-y-2.5 border-b border-line bg-white px-7 py-2.5">
       <div className="flex flex-[1_1_200px] items-center gap-3">
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img alt="" src="/products/cart.webp" width={38} height={38} />
@@ -66,7 +66,7 @@ function Find({ L, onClose }: { L: Lang; onClose: () => void }) {
               {d.customers.map((c) => <Link key={c.id} href={`/owner/khata?customer=${c.id}`} onClick={onClose} className={result}><Avatar name={c.name} size={44} /><b className="font-semibold">{c.name}</b></Link>)}
               {d.products.map((p) => (
                 <Link key={p.id} href={`/owner/items?q=${encodeURIComponent(p.name)}`} onClick={onClose} className={result}>
-                  <ProductImage image={p.image} name={p.name} size={44} /><span className="flex flex-1 flex-col"><b className="font-semibold">{p.name}</b><span className="text-[13px] text-ink-2"><span className="num">{num(p.stockQty)}</span> {unit(p.unit)}</span></span>
+                  <ProductImage image={p.image} name={p.name} size={44} /><span className="flex flex-1 flex-col"><b className="font-semibold">{p.name}</b><span className="text-[13px] text-ink-2"><span className="num">{num(p.stockQty)}</span> {unit(L, p.unit)}</span></span>
                   {p.price != null && <Money value={p.price} size={17} />}
                 </Link>
               ))}

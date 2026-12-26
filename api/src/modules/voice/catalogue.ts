@@ -111,7 +111,7 @@ export const isChange = (t: ActionType) => CATALOGUE[t].kind === 'change';
 export function catalogueText() {
   const fields = (params: Record<string, Field>): string => Object.entries(params)
     .map(([k, fd]) => `${k}${fd.required ? '*' : ''} (${fd.description}${fd.kind === 'items' ? `: ${fields(fd.item)}` : ''})`).join(', ');
-  const keywords = (t: ActionType) => (KEYWORDS[t] ? ` Keywords (ur | pa | ps | sd | skr): ${KEYWORDS[t].join(' | ')}.` : '');
+  const keywords = (t: ActionType) => (KEYWORDS[t] ? ` Keywords (ur | pa | ps | sd | skr | en): ${KEYWORDS[t].join(' | ')}.` : '');
   return ACTION_TYPES.map((t) => `- ${t}: ${CATALOGUE[t].description}.${keywords(t)} ${fields(CATALOGUE[t].params) || 'no fields'}`).join('\n') + '\n* = needed';
 }
 

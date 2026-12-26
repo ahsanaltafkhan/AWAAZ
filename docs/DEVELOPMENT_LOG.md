@@ -241,3 +241,12 @@ Newest entries at the bottom. Each entry: date, phase, what was done, decisions,
 * If sending failed right after a finished command, the window closed without a word. It now stays open and shows the error.
 * The "say only this part again" box could close by itself just after the page was loaded. Fixed.
 * Browser tests: 5 of 5, twice in a row. Server tests: 377 of 377 (the server code has not changed since).
+
+## English, the sixth language
+
+* All screen words, questions and errors, the spoken commands, yes and no, item names and units. Chosen on the first page, at the start or in the shop menu.
+* The direction of the page is now set in one place (`usePageLanguage`), not on every part. English runs from left to right.
+* English speech is not sent for translation, which saves one Gemini request per command.
+* "Correct it" is not a yes: it asks again.
+* Server tests 400 of 400, browser tests 6 of 6 (`english.spec.ts` also checks that no Urdu word is left on the pages it opens).
+* Real Gemini: 5 typed English sentences, 1 Urdu sentence and 1 computer-spoken English recording, all right. A real microphone is still to be tried.

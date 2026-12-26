@@ -7,7 +7,7 @@ import { BuyAmount, EditItem, NewItem, Starter } from '@/components/ItemForms';
 import { Main, Side, useShell } from '@/components/OwnerShell';
 import { Button, Card, IconButton, Loaded, Money, Popover, ProductImage, SearchBox, Tabs, useToggle } from '@/components/ui';
 import { api } from '@/lib/api';
-import { num, t, today, unit, type Lang, type Word } from '@/lib/i18n';
+import { comma, num, t, today, unit, type Lang, type Word } from '@/lib/i18n';
 import { contains, isExpiring, isLow, useProducts, type Product } from '@/lib/shop';
 
 export default function ItemsPage() { return <Suspense><Items /></Suspense>; }
@@ -47,8 +47,8 @@ function Items() {
                         {shown.map((p) => (
                           <tr key={p._id} className="h-16.5 border-t border-line first:border-0">
                             <td className="ps-1.5"><span className="flex items-center gap-3.5"><ProductImage image={p.image} name={p.name} size={46} faded={!p.stockQty} /><b className="text-[17px] font-semibold">{p.name}</b></span></td>
-                            <td>{p.price != null ? <span className="flex items-baseline gap-1.5 text-sm text-ink-2"><span className="text-ink"><Money value={p.price} size={20} /></span> / {unit(p.unit)}</span> : <Button size={44} look="soft" onClick={listen}>{t(L, 'sayPrice')}</Button>}</td>
-                            <td>{p.stockQty ? <><span className="num">{num(p.stockQty)}</span> {unit(p.unit)}</> : <span className="num text-ink-2">0</span>}</td>
+                            <td>{p.price != null ? <span className="flex items-baseline gap-1.5 text-sm text-ink-2"><span className="text-ink"><Money value={p.price} size={20} /></span> / {unit(L, p.unit)}</span> : <Button size={44} look="soft" onClick={listen}>{t(L, 'sayPrice')}</Button>}</td>
+                            <td>{p.stockQty ? <><span className="num">{num(p.stockQty)}</span> {unit(L, p.unit)}</> : <span className="num text-ink-2">0</span>}</td>
                             <td><State L={L} p={p} /></td>
                             <td className="text-end"><IconButton look="plain" icon={Pencil} label={`${p.name}: ${t(L, 'edit')}`} onClick={() => setEdited(p)} /></td>
                           </tr>
@@ -72,7 +72,7 @@ function Items() {
 function State({ L, p }: { L: Lang; p: Product }) {
   if (!p.stockQty) return <span className="rounded-full bg-ink px-3.5 py-1 text-sm font-semibold text-white">{t(L, 'finished')}</span>;
   const words = [isLow(p) && t(L, 'isLow'), isExpiring(p) && t(L, p.expiry! < today() ? 'dateOver' : 'expiring')].filter(Boolean);
-  return words.length ? <b className="text-[15px] font-semibold">{words.join('، ')}</b> : null;
+  return words.length ? <b className="text-[15px] font-semibold">{words.join(comma(L))}</b> : null;
 }
 
 interface Buy { productId: string; name: string; unit: string; image: string | null; qty: number }
@@ -93,12 +93,12 @@ function ToBuy({ L }: { L: Lang }) {
               {items.map((i) => (
                 <li key={i.productId} className="flex min-h-17 items-center gap-3 border-t border-line first:border-0">
                   <ProductImage image={i.image} name={i.name} size={48} />
-                  <span className="flex min-w-0 flex-1 flex-col"><b className="truncate font-semibold">{i.name}</b><span className="text-[13px] text-ink-2"><span className="num">{num(i.qty)}</span> {unit(i.unit)}</span></span>
+                  <span className="flex min-w-0 flex-1 flex-col"><b className="truncate font-semibold">{i.name}</b><span className="text-[13px] text-ink-2"><span className="num">{num(i.qty)}</span> {unit(L, i.unit)}</span></span>
                   <IconButton look="plain" icon={Pencil} label={`${i.name}: ${t(L, 'qty')}`} onClick={() => setOpen(i)} />
                 </li>
               ))}
             </ul>
-            <a target="_blank" rel="noopener noreferrer" href={`https://wa.me/?text=${encodeURIComponent([t(L, 'wholesalerHello'), ...items.map((i) => `${i.name}: ${num(i.qty)} ${unit(i.unit)}`)].join('\n'))}`}
+            <a target="_blank" rel="noopener noreferrer" href={`https://wa.me/?text=${encodeURIComponent([t(L, 'wholesalerHello'), ...items.map((i) => `${i.name}: ${num(i.qty)} ${unit(L, i.unit)}`)].join('\n'))}`}
               className="mt-4 flex h-14.5 shrink-0 items-center justify-center rounded-full bg-ink text-[17px] font-semibold text-white">{t(L, 'sendWholesaler')}</a>
           </>
         )}
