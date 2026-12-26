@@ -6,7 +6,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { ArrowRight } from 'lucide-react';
 import { api } from '@/lib/api';
 import { cardTitle, num, say, t, wordIn, type Lang } from '@/lib/i18n';
-import { Logo, Money, cx } from './ui';
+import { Avatar, Money, cx } from './ui';
 
 export interface Message {
   id: string; businessId: string; customerId: string; from: 'owner' | 'customer'; type: string; text: string | null; amount: number | null;
@@ -23,18 +23,18 @@ const preview = (m: Message | null, L: Lang) => (!m ? '' : m.type === 'text' ? m
 export function ChatLayout({ L, chatOpen, sidebar, children }: { L: Lang; chatOpen: boolean; sidebar: ReactNode; children: ReactNode }) {
   return (
     <div dir="ltr" lang={L} className="flex h-dvh">
-      <aside dir="rtl" className={cx('w-full shrink-0 flex-col gap-4 overflow-y-auto border-line bg-panel px-3 py-5 md:flex md:w-90 md:border-r', chatOpen ? 'hidden' : 'flex')}>{sidebar}</aside>
+      <aside dir="rtl" className={cx('w-full shrink-0 flex-col gap-4 overflow-y-auto bg-white px-3 py-5 md:flex md:w-90', chatOpen ? 'hidden' : 'flex')}>{sidebar}</aside>
       <main dir="rtl" className={cx('min-w-0 flex-1 flex-col md:flex', chatOpen ? 'flex' : 'hidden')}>{children}</main>
     </div>
   );
 }
 
-export function ChatRow({ name, last, at, unread = 0, due, active, bot, onOpen }: {
-  name: string; last?: string | null; at?: string; unread?: number; due?: number; active: boolean; bot?: boolean; onOpen: () => void;
+export function ChatRow({ name, last, at, unread = 0, due, active, onOpen }: {
+  name: string; last?: string | null; at?: string; unread?: number; due?: number; active: boolean; onOpen: () => void;
 }) {
   return (
-    <button type="button" onClick={onOpen} aria-current={active} className={cx('flex min-h-19 w-full items-center gap-3.5 rounded-xl px-3 py-1 text-start', active ? 'md:bg-picked' : 'hover:bg-soft')}>
-      {bot ? <Logo className="size-11.5 rounded-full" /> : <span className="grid size-11.5 shrink-0 place-items-center rounded-full bg-avatar text-lg leading-none font-semibold">{name[0]}</span>}
+    <button type="button" onClick={onOpen} aria-current={active} className={cx('flex min-h-19 w-full items-center gap-3.5 rounded-row px-3 py-1 text-start', active && 'bg-soft')}>
+      <Avatar name={name} dark={active} />
       <span className="flex min-w-0 flex-1 flex-col"><span className="truncate font-semibold">{name}</span><span className="truncate text-[13px] text-ink-2">{last}</span></span>
       <span className="flex flex-col items-center gap-1.5 text-xs text-ink-2">
         {due ? <span className="num text-[15px] font-semibold text-ink">{num(due)}</span> : at && <span className="num">{time(at)}</span>}
@@ -57,13 +57,13 @@ export function ChatHeader({ L, name, phone, due, onBack }: { L: Lang; name: str
 }
 
 /** Scrolls to the newest message whenever `on` changes. */
-export function Scroller({ on, children }: { on: unknown; children: ReactNode }) {
+export function Scroller({ on, children, className }: { on: unknown; children: ReactNode; className?: string }) {
   const end = useRef<HTMLDivElement>(null);
-  useEffect(() => { end.current?.scrollIntoView(); }, [on]);
-  return <section className="flex-1 overflow-y-auto"><div className="mx-auto flex min-h-full max-w-215 flex-col gap-2.5 px-4 py-6 md:px-8">{children}<div ref={end} /></div></section>;
+  useEffect(() => { end.current?.scrollIntoView({ block: 'nearest' }); }, [on]);
+  return <section className="min-h-0 flex-1 overflow-y-auto p-4"><div className={cx("flex min-h-full flex-col justify-end gap-2.5", className)}>{children}<div ref={end} /></div></section>;
 }
 
-export const bubble = (mine: boolean, card = false) => cx('max-w-[85%] rounded-[20px] px-4.5 py-1.5 md:max-w-120', mine ? 'self-start' : 'self-end', card ? 'bg-card' : mine ? 'bg-ink text-white' : 'bg-bubble');
+export const bubble = (mine: boolean, card = false) => cx('max-w-[88%] rounded-[20px] text-[15px] md:max-w-120', mine ? 'self-start' : 'self-end', card ? 'border border-off bg-white px-4.5 py-4' : cx('px-4 py-2.5', mine ? 'bg-ink text-white' : 'bg-soft'));
 
 /** The customer's two answers to an open bill. They are ordinary chat messages; nothing changes by itself. */
 function BillReplies({ L, number, status, reply }: { L: Lang; number: string; status: 'unpaid' | 'partly_paid'; reply: (text: string) => Promise<void> }) {
@@ -75,8 +75,8 @@ function BillReplies({ L, number, status, reply }: { L: Lang; number: string; st
   };
   return (
     <div className="mt-3 flex flex-col gap-2">
-      {status === 'unpaid' && <button type="button" disabled={busy} onClick={() => void send('iPaid')} className="min-h-11 rounded-full bg-ink px-4 text-white disabled:opacity-40">{t(L, 'iPaid')}</button>}
-      <button type="button" disabled={busy} onClick={() => void send('billWrong')} className="min-h-11 rounded-full border border-ink-2 px-4 disabled:opacity-40">{t(L, 'billWrong')}</button>
+      {status === 'unpaid' && <button type="button" disabled={busy} onClick={() => void send('iPaid')} className="min-h-11 rounded-full bg-ink px-4 font-semibold text-white">{t(L, 'iPaid')}</button>}
+      <button type="button" disabled={busy} onClick={() => void send('billWrong')} className="min-h-11 rounded-full bg-soft px-4 font-semibold">{t(L, 'billWrong')}</button>
       {failed && <p role="alert" className="text-sm">{say(L, { code: 'FAILED' })}</p>}
     </div>
   );
@@ -105,10 +105,10 @@ function BillDispute({ L, number, base, chatId }: { L: Lang; number: string; bas
   return (
     <div className="mt-2 flex flex-col gap-2">
       <div className="flex gap-2">
-        <input value={amount} onChange={(e) => setAmount(e.target.value.replace(/[^0-9]/g, ''))} inputMode="numeric" dir="ltr" aria-label={t(L, 'applyDiscount')} className="num h-11 min-w-0 flex-1 rounded-full border border-ink-2 px-4 text-center" />
-        <button type="button" disabled={busy || !amount} onClick={() => void discount()} className="min-h-11 rounded-full bg-ink px-4 text-white disabled:opacity-40">{t(L, 'applyDiscount')}</button>
+        <input value={amount} onChange={(e) => setAmount(e.target.value.replace(/[^0-9]/g, ''))} inputMode="numeric" dir="ltr" aria-label={t(L, 'applyDiscount')} className="num h-11 min-w-0 flex-1 rounded-full bg-soft px-4 text-center" />
+        <button type="button" disabled={busy || !amount} onClick={() => void discount()} className="min-h-11 rounded-full bg-ink px-4 font-semibold text-white">{t(L, 'applyDiscount')}</button>
       </div>
-      <button type="button" disabled={busy} onClick={() => void right()} className="min-h-11 rounded-full border border-ink-2 px-4 disabled:opacity-40">{t(L, 'rightBill')}</button>
+      <button type="button" disabled={busy} onClick={() => void right()} className="min-h-11 rounded-full bg-soft px-4 font-semibold">{t(L, 'rightBill')}</button>
       {failed && <p role="alert" className="text-sm">{say(L, { code: 'FAILED' })}</p>}
     </div>
   );
@@ -127,14 +127,14 @@ function MessageBubble({ m, me, L, reply, owner }: { m: Message; me: 'owner' | '
     );
   }
   return (
-    <article className={cx(bubble(mine, true), 'w-85 py-2.5')}>
+    <article className={cx(bubble(mine, true), 'w-85 !max-w-full')}>
       <div className="flex items-center justify-between"><h3 className="font-semibold">{cardTitle(m.type, L)}</h3><span className="num text-[13px] text-ink-2">{m.invoiceNumber}</span></div>
-      <Money value={m.amount} className="block text-right text-4xl leading-tight font-semibold tracking-tight" />
+      <Money value={m.amount} size={26} tone={m.type === 'payment.recorded' ? 'got' : undefined} />
       {m.type === 'invoice.created' && (
         <dl className="mt-2 text-[15px]">
-          {m.items.map((it, i) => <div key={i} className="flex justify-between border-t border-avatar"><dt>{it.name}</dt><dd className="num">× {it.qty}</dd></div>)}
-          <div className="flex justify-between border-t border-avatar"><dt>{t(L, 'date')}</dt><dd className="num">{new Date(m.createdAt).toLocaleDateString('en-GB')}</dd></div>
-          {m.invoiceStatus && <div className="flex justify-between border-t border-avatar font-semibold"><dt>{t(L, m.invoiceStatus)}</dt>{m.invoiceStatus === 'partly_paid' && <dd>{t(L, 'left')} <span className="num">{num(m.invoiceBalance)}</span></dd>}</div>}
+          {m.items.map((it, i) => <div key={i} className="flex justify-between border-t border-line"><dt>{it.name}</dt><dd className="num">× {it.qty}</dd></div>)}
+          <div className="flex justify-between border-t border-line"><dt>{t(L, 'date')}</dt><dd className="num">{new Date(m.createdAt).toLocaleDateString('en-GB')}</dd></div>
+          {m.invoiceStatus && <div className="flex justify-between border-t border-line font-semibold"><dt className={m.invoiceStatus === 'paid' ? 'text-got' : 'text-owed'}>{t(L, m.invoiceStatus)}</dt>{m.invoiceStatus === 'partly_paid' && <dd>{t(L, 'left')} <span className="num">{num(m.invoiceBalance)}</span></dd>}</div>}
         </dl>
       )}
       {reply && m.type === 'invoice.created' && m.invoiceNumber && (m.invoiceStatus === 'unpaid' || m.invoiceStatus === 'partly_paid') && (

@@ -174,3 +174,10 @@ Newest entries at the bottom. Each entry: date, phase, what was done, decisions,
 * Copied from D:/AWAAZ-v2/AWAAZ to D:/Kiryana. Compose project `kiryana`, so its volumes are `kiryana_mongo-data` and `kiryana_kafka-data`.
 * Baseline before any change: 15 test files, 241 of 241 tests pass; api and web type checks pass.
 * Test files now run side by side (one database per worker): 83 s -> 41 s, same 241 tests.
+
+### Phase 1: look and navigation
+* Design tokens in `web/src/app/globals.css`; shared parts in `web/src/components/ui.tsx`, `Navbar.tsx`, `OwnerShell.tsx` (login check, live updates and the one microphone for all pages).
+* Five owner pages: sale, khata, orders (empty until Phase 6), items, today. Bills and payments moved from the old inventory page to "today"; old commands are in the shop menu.
+* New: item pictures and categories by name (`commonItems.ts`), `GET /search` (letters or sound), `POST /voice/speech` (say it into a text box).
+* The browser test was already out of date in v2: a sale asks "paid or later?" and sells only the shop's items. The test now answers that question.
+* `docker-compose.test.yml` runs the app with the mock AI and its own database `kiryana_demo`; `npm run demo` (in `web`) fills it and takes screenshots.

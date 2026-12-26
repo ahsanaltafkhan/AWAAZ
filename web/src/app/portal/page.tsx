@@ -10,7 +10,7 @@ import { useRecorder } from '@/lib/recorder';
 import { useSession } from '@/lib/session';
 import { useSocketEvent } from '@/lib/socket';
 import { ChatHeader, ChatLayout, ChatRow, Conversation, lastLine, type Chat } from '@/components/chat';
-import { Menu } from '@/components/ui';
+import { Menu } from '@/components/Menu';
 
 const LANG_KEY = 'kiryana.lang';
 
@@ -61,7 +61,7 @@ export default function PortalPage() {
           <h1 className="text-[22px] font-bold">{t(L, 'appName')}</h1>
           <Menu L={L} onPick={(l) => { setL(l); localStorage.setItem(LANG_KEY, l); }} onSignOut={() => void logout().then(() => router.replace('/'))} />
         </div>
-        <div className="flex flex-col rounded-2xl bg-white px-4.5 pt-2 pb-4"><span className="text-[13px] text-ink-2">{t(L, 'youOwe')}</span><span className="num self-start text-[32px] leading-tight font-semibold tracking-tight">{num(items.reduce((a, c) => a + c.due, 0))}</span></div>
+        <div className="flex flex-col rounded-2xl bg-soft px-4.5 pt-2 pb-4"><span className="text-[13px] text-ink-2">{t(L, 'youOwe')}</span><span className="num self-start text-[32px] leading-tight font-semibold tracking-tight">{num(items.reduce((a, c) => a + c.due, 0))}</span></div>
         <nav className="flex flex-col gap-0.5">
           {items.map((c) => <ChatRow key={c.id} name={c.name} last={lastLine(c.last, L)} at={c.last?.createdAt} unread={c.unread} due={c.due} active={chat?.id === c.id} onOpen={() => { setOpen(c.id); setShowChat(true); }} />)}
           {chats.data && !items.length && <p className="py-8 text-center text-ink-2">{t(L, 'nothingYet')}</p>}
@@ -73,8 +73,8 @@ export default function PortalPage() {
           <ChatHeader L={L} name={chat.name} due={chat.due} onBack={() => setShowChat(false)} />
           <Conversation base="/portal/chats" chat={chat} me="customer" L={L} />
           <form onSubmit={(e) => void send(e)} className="mx-auto flex w-full max-w-215 shrink-0 flex-wrap items-center gap-3 px-4 pt-3 pb-6 md:px-8">
-            <input value={text} onChange={(e) => setText(e.target.value)} maxLength={500} dir="auto" autoComplete="off" aria-label={t(L, 'writeMessage')} placeholder={t(L, 'writeMessage')} className="h-13 min-w-0 flex-1 rounded-full border border-ink-2 px-5" />
-            <button type="button" aria-label={t(L, 'press')} onClick={() => (rec.recording ? rec.stop() : void rec.start())} className="grid size-13 place-items-center rounded-full border border-ink-2">
+            <input value={text} onChange={(e) => setText(e.target.value)} maxLength={500} dir="auto" autoComplete="off" aria-label={t(L, 'writeMessage')} placeholder={t(L, 'writeMessage')} className="h-13 min-w-0 flex-1 rounded-full bg-soft px-5" />
+            <button type="button" aria-label={t(L, 'press')} onClick={() => (rec.recording ? rec.stop() : void rec.start())} className="grid size-13 place-items-center rounded-full bg-soft">
               {rec.recording ? <Square className="size-5 fill-current" aria-hidden /> : <Mic className="size-5" aria-hidden />}
             </button>
             <button aria-label={t(L, 'send')} className="grid size-13 place-items-center rounded-full bg-ink text-white"><Send className="size-5 -scale-x-100" aria-hidden /></button>

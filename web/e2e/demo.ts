@@ -1,0 +1,55 @@
+// Demo shop for screenshots. It never runs by itself:   npm run demo
+// It only works while the app runs with docker-compose.test.yml (mock AI, separate database kiryana_demo).
+import { chromium, type Page } from '@playwright/test';
+import path from 'node:path';
+import { call, login } from './helpers';
+
+export const OUT = path.resolve(__dirname, '../../docs/report/screenshots/app');
+const rnd = () => String(Math.floor(1_000_000 + Math.random() * 8_999_999));
+
+const ITEMS: [name: string, unit: string, price: number, stock: number][] = [
+  ['آلو', 'kg', 80, 42], ['پیاز', 'kg', 120, 30], ['ٹماٹر', 'kg', 150, 18], ['چائے پتی', 'packet', 400, 4], ['دودھ', 'litre', 220, 12], ['انڈے', 'piece', 30, 96],
+  ['ڈبل روٹی', 'piece', 180, 0], ['چاول', 'kg', 320, 55], ['آٹا', 'kg', 140, 80], ['لوبیا', 'kg', 360, 9], ['تیل', 'litre', 560, 3], ['نمک', 'packet', 60, 25],
+  ['مرچ', 'packet', 150, 14], ['صابن', 'piece', 120, 20], ['بسکٹ', 'packet', 50, 40],
+];
+
+export async function demoShop(page: Page) {
+  await login(page, 'owner', `0300${rnd()}`);
+  await page.waitForURL(/onboarding/);
+  if (!(await call(page, 'GET', '/me')).typing) throw new Error('This is the real shop. Start the demo app first (docker-compose.test.yml).');
+  await call(page, 'PUT', '/business/language', { language: 'ur' });
+  await call(page, 'PUT', '/business/name', { name: 'المدینہ کریانہ' });
+  const items: Record<string, string> = {}, customers: Record<string, string> = {};
+  for (const [name, unit, price, stockQty] of ITEMS) items[name] = (await call(page, 'POST', '/products', { name, unit, price, ...(stockQty && { stockQty }) }))._id;
+  for (const name of ['احمد', 'ثنا', 'بلال', 'عمران']) customers[name] = (await call(page, 'POST', '/customers', { name, phone: `0321${rnd()}` }))._id;
+  const sell = (who: string, ...lines: [string, number][]) => call(page, 'POST', '/invoices', { customerId: customers[who], items: lines.map(([n, qty]) => ({ productId: items[n], qty })) });
+  await sell('احمد', ['آٹا', 10], ['چاول', 5]);
+  await sell('احمد', ['دودھ', 2], ['انڈے', 12]);
+  await sell('ثنا', ['صابن', 3], ['بسکٹ', 4]);
+  await sell('بلال', ['آلو', 3]);
+  await call(page, 'POST', '/payments', { customerId: customers['احمد'], amount: 1500 });
+  await call(page, 'POST', '/payments', { customerId: customers['بلال'], amount: 240 });
+  await call(page, 'POST', `/chats/${customers['احمد']}/messages`, { text: 'السلام علیکم، آپ کا سامان تیار ہے' });
+  return { items, customers };
+}
+
+export async function pictures(page: Page, customerId: string) {
+  for (const [name, url] of [['1-sale', '/owner/sale'], ['2-khata', `/owner/khata?customer=${customerId}`], ['4-orders', '/owner/orders'], ['5-items', '/owner/items'], ['6-today', '/owner/today']]) {
+    await page.goto(url);
+    await page.waitForLoadState('networkidle', { timeout: 5000 }).catch(() => undefined);
+    await page.screenshot({ path: path.join(OUT, `${name}.png`) });
+  }
+}
+
+async function main() {
+  const browser = await chromium.launch({ channel: 'chromium' });
+  try {
+    const page = await (await browser.newContext({ baseURL: 'http://localhost:3000', viewport: { width: 1440, height: 900 } })).newPage();
+    page.on('pageerror', (e) => console.log('page error:', e.message));
+    page.on('console', (m) => { if (m.type() === 'error') console.log('console:', m.text().slice(0, 200)); });
+    const { customers } = await demoShop(page);
+    await pictures(page, customers['احمد']);
+    console.log('done');
+  } finally { await browser.close(); }
+}
+if (require.main === module) void main().catch((e) => { console.error(e); process.exit(1); });

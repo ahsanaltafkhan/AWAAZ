@@ -10,8 +10,7 @@ import { AppError, Errors } from '../../platform/errors';
 import { getContext } from '../../platform/context';
 import { hitCounter } from '../../platform/redis';
 import { LANGUAGES } from '../businesses/business.model';
-import { aiClient } from '../voice/aiClient';
-import { checkWav, inOwnersScript } from '../voice/audio';
+import { speechToText } from '../voice/speech';
 import { portalAudioUpload } from '../voice/voice.routes';
 import { Invoice } from '../invoices/invoice.model';
 import { Payment } from '../payments/payment.module';
@@ -66,10 +65,6 @@ portalRouter.post('/speech', portalAudioUpload, async (req, res) => {
   const n = await hitCounter(`speech:rl:${getContext()!.userId}`, SPEECH_WINDOW_SEC);
   if (n > SPEECH_LIMIT) throw new AppError(429, 'TOO_MANY_RECORDINGS', 'Too many recordings. Please wait a few minutes and try again.');
   const { language } = parse(z.object({ language: z.enum(LANGUAGES) }), req.body);
-  checkWav(wav);
-  const heard = await aiClient().transcribe(wav, language);
-  const transcript = heard.transcript.trim().replace(/[.۔]+$/, '');
-  if (!heard.clear || !inOwnersScript(transcript)) throw new AppError(422, 'NOT_CLEAR', 'I could not hear that clearly. Please say it again.');
-  res.json({ transcript });
+  res.json({ transcript: await speechToText(wav, language) });
 });
 

@@ -15,6 +15,7 @@ export function useSession(): Session | null | undefined {
 export interface Me {
   user: { id: string; role: 'owner' | 'customer'; };
   business: { id: string; name?: string; language?: Lang; onboarded: boolean } | null;
+  typing: boolean;   // mock mode: show a box to type commands in
 }
 export function useMe(enabled = true) {
   return useQuery({ queryKey: ['me'], queryFn: () => api<Me>('/me'), enabled });

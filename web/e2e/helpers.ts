@@ -31,4 +31,12 @@ export async function login(page: Page, role: 'owner' | 'customer', phone: strin
   await page.getByRole('button', { name: 'آگے چلیں' }).click();
 }
 
+/** A direct API call as the person logged in on this page: to prepare data, or to check amounts. */
+export async function call<T = any>(page: Page, method: 'GET' | 'POST' | 'PUT' | 'PATCH', url: string, data?: object): Promise<T> {
+  const token = await page.evaluate(() => JSON.parse(localStorage.getItem('kiryana.session')!).accessToken);
+  const r = await page.request.fetch(`${process.env.E2E_API_URL ?? 'http://localhost:4000'}/api/v1${url}`, { method, data, headers: { Authorization: `Bearer ${token}` } });
+  if (!r.ok()) throw new Error(`${method} ${url}: ${r.status()} ${await r.text()}`);
+  return r.json();
+}
+
 export const shot = (page: Page, name: string) => page.screenshot({ path: path.join(SHOTS, `${name}.png`), fullPage: false });

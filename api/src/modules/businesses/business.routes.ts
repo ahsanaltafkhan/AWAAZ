@@ -2,12 +2,12 @@
 import { Router } from 'express';
 import { z } from 'zod';
 import { parse } from '../../platform/validate';
+import { config } from '../../config';
 import { getContext } from '../../platform/context';
 import fs from 'node:fs/promises';
-import { AppError, Errors } from '../../platform/errors';
+import { Errors } from '../../platform/errors';
 import { audioUpload } from '../voice/voice.routes';
-import { aiClient } from '../voice/aiClient';
-import { checkWav, inOwnersScript } from '../voice/audio';
+import { speechToText } from '../voice/speech';
 import { requireRole } from '../auth/auth.middleware';
 import { Business, LANGUAGES } from './business.model';
 import { User } from '../users/user.model';
@@ -23,6 +23,7 @@ meRouter.get('/', async (_req, res) => {
   res.json({
     user: { id: user._id, role: user.role, displayLanguage: user.displayLanguage },
     business: business && { id: business._id, name: business.name, language: business.language, onboarded: business.onboarded },
+    typing: config.AI_PROVIDER === 'mock',   // mock mode cannot hear, so the screens show a box to type in
   });
 });
 
@@ -52,12 +53,7 @@ businessRouter.post('/name/speech', audioUpload, async (req, res) => {
   try {
     const b = await currentBusiness();
     if (!b.language) throw Errors.badRequest('Choose a language first');
-    const wav = await fs.readFile(file.path);
-    checkWav(wav);
-    const heard = await aiClient().transcribe(wav, b.language);
-    const name = heard.transcript.trim().replace(/[.۔]+$/, '');
-    if (!heard.clear || !inOwnersScript(name)) throw new AppError(422, 'NOT_CLEAR', 'I could not hear that clearly. Please say it again.');
-    res.json({ transcript: name });
+    res.json({ transcript: await speechToText(await fs.readFile(file.path), b.language) });
   } finally {
     await fs.rm(file.path, { force: true });
   }

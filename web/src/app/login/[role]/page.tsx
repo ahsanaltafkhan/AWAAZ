@@ -5,9 +5,9 @@ import { useState } from 'react';
 import { useParams, useRouter } from 'next/navigation';
 import { api, setSession, ApiError } from '@/lib/api';
 import { say, t } from '@/lib/i18n';
-import { Button, Logo } from '@/components/ui';
+import { Brand, Button, Card } from '@/components/ui';
 
-const box = 'num w-full rounded-2xl border border-ink-2 bg-white text-center font-medium';
+const box = 'num mt-1 w-full rounded-full bg-soft text-center font-medium';
 
 export default function Login() {
   const role = useParams<{ role: string }>().role === 'customer' ? 'customer' : 'owner';
@@ -33,8 +33,8 @@ export default function Login() {
 
   return (
     <main dir="rtl" lang="ur" className="mx-auto flex min-h-dvh max-w-100 flex-col justify-center gap-6 p-6">
-      <div className="flex flex-col items-center gap-2"><Logo className="size-19 rounded-[20px]" /><h1 className="text-3xl font-bold">{t('ur', 'appName')}</h1><p className="text-ink-2">{t('ur', role)}</p></div>
-      <form onSubmit={(e) => void submit(e)} className="flex flex-col gap-5">
+      <Brand><h1 className="text-3xl font-bold">{t('ur', 'appName')}</h1><p className="text-ink-2">{t('ur', role)}</p></Brand>
+      <Card className="p-7"><form onSubmit={(e) => void submit(e)} className="flex flex-col gap-5">
         <label>{t('ur', 'phone')}
           <input type="tel" required readOnly={sent} dir="ltr" autoComplete="tel" placeholder="03XX XXXXXXX" value={phone} onChange={(e) => setPhone(e.target.value.replace(/[^\d+\s-]/g, ''))} className={`${box} h-15 text-2xl`} />
         </label>
@@ -44,9 +44,9 @@ export default function Login() {
           </label>
         )}
         {error && <p role="alert" className="text-center font-semibold">{error}</p>}
-        <Button type="submit" disabled={busy || (sent ? code.length !== 6 : phone.replace(/\D/g, '').length < 10)}>{t('ur', sent ? 'next' : 'sendCode')}</Button>
-        {sent && <button type="button" className="text-ink-2" onClick={() => { setSent(false); setCode(''); setError(null); }}>{t('ur', 'changeNumber')}</button>}
-      </form>
+        <Button type="submit" size={58} disabled={busy || (sent ? code.length !== 6 : phone.replace(/\D/g, '').length < 10)}>{t('ur', sent ? 'next' : 'sendCode')}</Button>
+        {sent && <button type="button" className="min-h-11 text-ink-2" onClick={() => { setSent(false); setCode(''); setError(null); }}>{t('ur', 'changeNumber')}</button>}
+      </form></Card>
     </main>
   );
 }

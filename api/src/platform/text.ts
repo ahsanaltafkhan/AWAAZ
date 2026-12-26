@@ -29,4 +29,13 @@ export function nameSound(name: string): string {
   return latin.replace(/(?<=[btdpj])h/g, '').replace(/[^bcdfghjklmnpqrstxz]/g, '').replace(/(.)\1+/g, '$1').replace(/h$/, '');
 }
 
+/** For search boxes: does this name contain what was typed or said, in the same letters or by sound? */
+export function nameMatches(name: string, query: string): boolean {
+  const q = normalizeName(query);
+  if (!q) return false;
+  if (normalizeName(name).includes(q)) return true;
+  const sound = nameSound(q);
+  return sound.length >= 2 && [name, ...name.split(/\s+/)].some((part) => nameSound(part).startsWith(sound));
+}
+
 export const escapeRegex = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');

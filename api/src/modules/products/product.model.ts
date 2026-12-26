@@ -1,6 +1,7 @@
 import { Schema, model } from 'mongoose';
 import { tenantPlugin } from '../tenancy/tenantPlugin';
 import { normalizeName } from '../../platform/text';
+import { CATEGORIES, commonItemFor } from './commonItems';
 
 export const UNITS = ['piece', 'packet', 'kg', 'gram', 'litre', 'metre', 'dozen', 'box', 'bag', 'bottle', 'suit'] as const;
 
@@ -12,12 +13,20 @@ const productSchema = new Schema(
     price: { type: Number, min: 0 },            // selling price per unit (Rs); optional until known
     stockQty: { type: Number, default: 0, min: 0 },
     lowStockThreshold: { type: Number, default: 5, min: 0 },
+    category: { type: String, enum: CATEGORIES },
+    image: { type: String, maxlength: 80 },     // a picture name from commonItems.ts
   },
   { timestamps: true },
 );
 productSchema.plugin(tenantPlugin);
 productSchema.index({ tenantId: 1, nameNormalized: 1 }, { unique: true }); // one "tea" per business
-productSchema.pre('validate', function () { if (this.name) this.nameNormalized = normalizeName(this.name); });
+productSchema.pre('validate', function () {
+  if (!this.name) return;
+  this.nameNormalized = normalizeName(this.name);
+  const known = commonItemFor(this.name);   // a known name brings its picture and category
+  this.image ??= known?.image;
+  this.category ??= known?.category ?? 'other';
+});
 export const Product = model('Product', productSchema);
 
 // Every stock movement is recorded, so the current stock can always be explained.

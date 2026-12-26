@@ -3,12 +3,12 @@
 import { useCallback, useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { useQueryClient } from '@tanstack/react-query';
-import { Check, Loader2, Square } from 'lucide-react';
+import { Check, Loader2, Mic, Square } from 'lucide-react';
 import { api, ApiError } from '@/lib/api';
 import { LANGS, LANG_NAME, say, t, type Lang } from '@/lib/i18n';
 import { useMe, useSession } from '@/lib/session';
 import { useRecorder } from '@/lib/recorder';
-import { Button, MicButton } from '@/components/ui';
+import { Button, IconButton } from '@/components/ui';
 
 export default function Onboarding() {
   const router = useRouter(), qc = useQueryClient(), session = useSession();
@@ -45,7 +45,7 @@ export default function Onboarding() {
       <div className="grid gap-10 md:grid-cols-2">
         <section>
           <h1 className="mb-2 text-2xl font-bold">{t(words, 'chooseLanguage')}</h1>
-          <div className="rounded-2xl bg-panel px-2">
+          <div className="rounded-card bg-white px-3 shadow-card">
             {LANGS.map((l) => (
               <button key={l} type="button" lang={l} aria-pressed={l === L} onClick={() => void run(async () => { await api('/business/language', { method: 'PUT', json: { language: l } }); setL(l); })}
                 className="flex min-h-18 w-full items-center justify-between border-t border-line px-4 text-xl font-semibold first:border-0">{LANG_NAME[l]}{l === L && <Check strokeWidth={2.6} aria-hidden />}</button>
@@ -54,18 +54,18 @@ export default function Onboarding() {
         </section>
         <section className={L ? 'flex flex-col' : 'pointer-events-none flex flex-col opacity-30'} aria-disabled={!L}>
           <h2 className="mb-2 text-2xl font-bold">{t(words, 'sayShopName')}</h2>
-          <div className="flex min-h-75 flex-1 flex-col items-center justify-center gap-5 rounded-2xl bg-panel p-6">
-            {busy ? <Loader2 className="size-22 animate-spin" aria-hidden />
-              : rec.recording ? <button type="button" aria-label={t(words, 'finish')} onClick={() => rec.stop()} className="grid size-22 place-items-center rounded-full bg-ink text-white"><Square className="size-7 fill-current" aria-hidden /></button>
-                : <MicButton label={t(words, 'sayShopName')} disabled={!L} onClick={() => void rec.start()} />}
+          <div className="flex min-h-75 flex-1 flex-col items-center justify-center gap-5 rounded-card bg-white p-6 shadow-card">
+            {busy ? <Loader2 className="size-16 animate-spin" aria-hidden />
+              : rec.recording ? <button type="button" aria-label={t(words, 'finish')} onClick={() => rec.stop()} className="grid size-16 place-items-center rounded-full bg-ink text-white"><Square className="size-6 fill-current" aria-hidden /></button>
+                : <IconButton look="main" size={64} icon={Mic} label={t(words, 'sayShopName')} disabled={!L} onClick={() => void rec.start()} />}
             {rec.recording && <p className="text-ink-2">{t(words, 'listening')}</p>}
             {name && !typing && <p className="text-center text-2xl font-semibold">{name}</p>}
-            {typing && <input value={name} onChange={(e) => setName(e.target.value)} maxLength={120} dir="auto" aria-label={t(words, 'name')} className="h-14 w-full rounded-2xl border border-ink-2 bg-white px-5 text-center text-xl" />}
+            {typing && <input value={name} onChange={(e) => setName(e.target.value)} maxLength={120} dir="auto" aria-label={t(words, 'name')} className="h-14 w-full rounded-full bg-soft px-5 text-center text-xl" />}
             {error && <p role="alert" className="text-center">{error}</p>}
           </div>
         </section>
       </div>
-      <Button className="w-full max-w-100 self-center" disabled={!L || !name.trim() || busy} onClick={() => void run(async () => {
+      <Button size={58} className="w-full max-w-100 self-center" disabled={!L || !name.trim() || busy} onClick={() => void run(async () => {
         await api('/business/name', { method: 'PUT', json: { name: name.trim() } });
         await qc.invalidateQueries({ queryKey: ['me'] });
         router.replace('/owner');

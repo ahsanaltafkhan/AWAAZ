@@ -21,6 +21,7 @@ import { logger } from '../../platform/logger';
 import { Business, LANGUAGES } from '../businesses/business.model';
 import { OPEN_STATUSES, PendingAction, VoiceCommand } from './voice.model';
 import { checkWav } from './audio';
+import { speechToText } from './speech';
 import { decide, deleteAudio, toView } from './pipeline';
 import { Customer } from '../customers/customer.model';
 
@@ -131,6 +132,14 @@ voiceRouter.post('/commands', audioUpload, async (req, res) => {
     if (file) fs.rm(file.path, { force: true }, () => undefined);
     throw err;
   }
+});
+
+// Speech-to-text only, for the search boxes and text fields of the owner. The words are shown, nothing is done with them.
+voiceRouter.post('/speech', audioUpload, async (req, res) => {
+  if (!req.file) throw Errors.badRequest('Audio is required');
+  const wav = await fs.promises.readFile(req.file.path).finally(() => fs.promises.rm(req.file!.path, { force: true }));
+  const business = await Business.findById(getContext()!.tenantId).lean();
+  res.json({ transcript: await speechToText(wav, business?.language ?? 'ur') });
 });
 
 voiceRouter.get('/commands', async (req, res) => {

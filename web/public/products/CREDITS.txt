@@ -1,0 +1,3 @@
+Pictures: Microsoft Fluent Emoji (3D), taken from the npm package @lobehub/fluent-emoji-3d 1.1.0, whose package.json states the MIT licence.
+Keep this note with the pictures.
+In a real shop, replace them with photos of the actual products.

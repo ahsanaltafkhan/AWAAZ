@@ -1,0 +1,9 @@
+# For browser tests and demo screenshots only: no real AI, and a separate database, so the real shop is never touched.
+#   docker compose -f docker-compose.yml -f docker-compose.test.yml up -d --wait
+# Back to the real shop: docker compose up -d
+services:
+  api:
+    environment:
+      AI_PROVIDER: mock
+      MONGO_URL: mongodb://mongo:27017/kiryana_demo?directConnection=true
+      RATE_LIMIT_PER_MIN: "3000"
