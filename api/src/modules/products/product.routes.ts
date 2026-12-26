@@ -19,10 +19,11 @@ export const stockSchema = z.object({
 
 export const productRouter = Router();
 productRouter.get('/', async (req, res) => {
-  const { q, limit } = parse(z.object({ q: z.string().max(80).optional(), limit: S.limit }), req.query);
+  const { q, limit } = parse(z.object({ q: z.string().max(80).optional(), limit: z.coerce.number().int().min(1).max(1000).default(50) }), req.query);
   res.json({ items: await svc.searchProducts(q, limit) });
 });
 productRouter.post('/', async (req, res) => { res.status(201).json(await svc.createProduct(parse(productCreateSchema, req.body))); });
+productRouter.get('/best', async (_req, res) => { res.json({ items: await svc.bestSellers() }); });
 productRouter.get('/:id', async (req, res) => {
   const p = await svc.getProduct(req.params.id);
   if (!p) throw Errors.notFound('Product');

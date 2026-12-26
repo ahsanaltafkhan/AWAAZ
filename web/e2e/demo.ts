@@ -29,6 +29,8 @@ export async function demoShop(page: Page) {
   await sell('بلال', ['آلو', 3]);
   await call(page, 'POST', '/payments', { customerId: customers['احمد'], amount: 1500 });
   await call(page, 'POST', '/payments', { customerId: customers['بلال'], amount: 240 });
+  for (const [name, qty] of [['آلو', 2], ['چائے پتی', 1], ['انڈے', 6]] as const) await call(page, 'POST', '/bills/lines', { productId: items[name], qty });
+  await call(page, 'PATCH', '/bills/open', { given: 1000 });
   await call(page, 'POST', `/chats/${customers['احمد']}/messages`, { text: 'السلام علیکم، آپ کا سامان تیار ہے' });
   return { items, customers };
 }

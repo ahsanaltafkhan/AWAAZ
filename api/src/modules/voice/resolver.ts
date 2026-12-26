@@ -13,17 +13,21 @@ import { findByName, findBySound } from '../customers/customer.service';
 import { Product } from '../products/product.model';
 import { findProductByName } from '../products/product.service';
 import { Invoice } from '../invoices/invoice.model';
+import { findOpenBill } from '../bills/bill.module';
+import { commonItemFor } from '../products/commonItems';
 import { nameSound, normalizeName } from '../../platform/text';
 
 export interface Message { code: string; text: string; vars?: Record<string, unknown> }
 export interface Ref { id?: string; name: string; isNew?: boolean }
-export interface ResolvedItem { productId?: string; name: string; qty: number; unitPrice?: number | null; lineTotal?: number; isNew?: boolean; unit?: string }
+export interface ResolvedItem { productId?: string; name: string; qty: number; unitPrice?: number | null; lineTotal?: number; isNew?: boolean; unit?: string; image?: string | null }
 export interface ResolvedAction {
   type: ActionType; kind: ActionKind; params: Record<string, any>;
   customer?: Ref & { due?: number; phone?: string | null };
   product?: Ref & { stockQty?: number; unit?: string; price?: number | null };
   items?: ResolvedItem[];
   total?: number;
+  bill?: { id: string; given: number | null };   // the open bill this action finishes
+  lineId?: string;                               // the line of the open bill this action changes
   invoice?: { id: string; number: string; balance: number };
 }
 export interface ChoiceOption { id: string; label: string; detail?: string }
@@ -36,6 +40,9 @@ export type Resolution =
 export type Overrides = Record<string, string>; // `${actionIndex}:${path}` -> record id | 'new'
 
 const NEW = 'new';
+/** "250 gram" of something sold by the kilo is 0.25. */
+const IN_UNITS: Record<string, number> = { 'gram>kg': 0.001, 'kg>gram': 1000, 'dozen>piece': 12 };
+const inUnitOf = (qty: number, said: string | undefined, sold: string | undefined) => Math.round(qty * (IN_UNITS[`${said}>${sold}`] ?? 1) * 1000) / 1000;
 class Stop { constructor(public result: Exclude<Resolution, { state: 'ready' }>) {} }
 
 /** The names of the products in this shop's inventory, for the owner to pick from. */
@@ -92,6 +99,7 @@ export async function resolve(validated: ValidatedAction[], overrides: Overrides
   const none = validated.filter((a) => a.kind === 'none');
   const chat = chatCustomerId ? await Customer.findById(chatCustomerId).lean() : null;   // the customer whose chat is open
   const notes: Message[] = [];
+  const openBill = validated.some((a) => a.type.startsWith('bill.')) ? await findOpenBill() : null;
   if (!real.length) {
     const unsupported = none.find((a) => a.type === 'unsupported');
     return { state: 'reject', message: unsupported
@@ -140,7 +148,7 @@ export async function resolve(validated: ValidatedAction[], overrides: Overrides
           question: matches.length ? { code: 'CHOOSE_CUSTOMER', text: `Which ${name}?`, vars: { name } } : { code: 'NEW_CUSTOMER', text: `${name} is not a customer yet. Add as a new customer?`, vars: { name } },
         } });
       };
-      const prod = async (path: string, name: string, mode: 'sale' | 'create' | 'existing') => {
+      const prod = async (path: string, name: string, mode: 'sale' | 'bill' | 'create' | 'existing') => {
         const o = ov(path);
         if (o === NEW) return { name, isNew: true };
         if (o) { const p = await Product.findById(o).lean(); if (p) return p; }
@@ -212,16 +220,39 @@ export async function resolve(validated: ValidatedAction[], overrides: Overrides
               return { state: 'clarify', clarification: { actionIndex: i, missing: [`items[${k}].qty`], invalid: [], question: question(a, `items[${k}].qty`, false) } };
             }
             if (!x.isNew && qty > x.stockQty) {
-              throw new Stop({ state: 'reject', message: { code: 'INSUFFICIENT_STOCK', text: `Only ${x.stockQty} ${x.unit} of ${x.name} in stock.`, vars: { product: x.name, available: x.stockQty } } });
+              // The goods are in the owner's hand, whatever the stock says: warn, and let the owner decide.
+              notes.push({ code: 'LOW_STOCK', text: `Only ${x.stockQty} ${x.unit} of ${x.name} in stock.`, vars: { product: x.name, available: x.stockQty } });
             }
             r.items.push(x.isNew ? { name: it.productName, qty, unitPrice, lineTotal: Math.round(qty * unitPrice), isNew: true }
-              : { productId: String(x._id), name: x.name, qty, unitPrice, lineTotal: Math.round(qty * unitPrice), unit: x.unit });
+              : { productId: String(x._id), name: x.name, qty, unitPrice, lineTotal: Math.round(qty * unitPrice), unit: x.unit, image: x.image ?? null });
           }
           r.total = r.items.reduce((s, it) => s + (it.lineTotal ?? 0), 0);
           const key = r.customer.id ?? normalizeName(r.customer.name);
           saleTotals.set(key, (saleTotals.get(key) ?? 0) + r.total);
           break;
         }
+        case 'bill.add':
+          r.items = [];
+          for (const [k, it] of (p.items as any[]).entries()) {
+            const x = await prod(`items[${k}].productName`, it.productName, 'bill') as any;
+            const unitPrice = it.unitPrice ?? (x.isNew ? null : x.price ?? null);
+            const ask = unitPrice == null ? 'unitPrice' : it.qty == null ? 'qty' : null;
+            if (ask) return { state: 'clarify', clarification: { actionIndex: i, missing: [`items[${k}].${ask}`], invalid: [], question: question(a, `items[${k}].${ask}`, false) } };
+            const qty = inUnitOf(it.qty, it.unit, x.unit);
+            r.items.push({ productId: x.isNew ? undefined : String(x._id), name: x.name, qty, unitPrice: it.unitPrice, isNew: x.isNew, unit: x.unit });
+          }
+          break;
+        case 'bill.change': case 'bill.remove': {
+          const wanted = normalizeName(p.productName), known = commonItemFor(p.productName)?.key;
+          const line = openBill?.lines.find((l) => normalizeName(l.name) === wanted) ?? openBill?.lines.find((l) => normalizeName(l.name).startsWith(wanted) || (known && commonItemFor(l.name)?.key === known));
+          if (!line) throw new Stop({ state: 'reject', message: { code: 'NOT_ON_BILL', text: `${p.productName} is not on the bill.`, vars: { product: p.productName } } });
+          r.lineId = String(line._id);
+          break;
+        }
+        case 'bill.hold': case 'bill.cash': case 'bill.khata':
+          if (!openBill?.lines.length && !real.some((b) => b.type === 'bill.add')) throw new Stop({ state: 'reject', message: { code: 'EMPTY_BILL', text: 'There is nothing on the bill.' } });
+          if (a.type === 'bill.khata') r.customer = await cust('customerName', p.customerName, 'sale');
+          break;   // the items and total are read from the bill after the items said now are on it (pipeline.ts)
         case 'invoice.discount': {
           r.customer = await cust('customerName', p.customerName, 'existing');
           const inv = await Invoice.findOne({ customerId: r.customer.id, balance: { $gt: 0 }, ...(p.invoiceNumber && { invoiceNumber: String(p.invoiceNumber).toUpperCase() }) }).sort({ date: -1 }).lean();

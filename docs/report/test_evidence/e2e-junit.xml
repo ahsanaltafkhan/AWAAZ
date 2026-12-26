@@ -1,6 +1,10 @@
-<testsuites id="" name="" tests="1" failures="0" skipped="0" errors="0" time="14.353819999999999">
-<testsuite name="owner-voice-invoice.spec.ts" timestamp="2026-12-26T07:56:55.075Z" hostname="" tests="1" failures="0" skipped="0" time="12.467" errors="0">
-<testcase name="owner sends a bill by voice; the customer sees it live and replies" classname="owner-voice-invoice.spec.ts" time="12.467">
+<testsuites id="" name="" tests="2" failures="0" skipped="0" errors="0" time="18.392846999999996">
+<testsuite name="counter.spec.ts" timestamp="2026-12-26T08:03:47.450Z" hostname="" tests="1" failures="0" skipped="0" time="6.19" errors="0">
+<testcase name="counter: cash sale with change, a held bill, and a bill in the khata" classname="counter.spec.ts" time="6.19">
+</testcase>
+</testsuite>
+<testsuite name="owner-voice-invoice.spec.ts" timestamp="2026-12-26T08:03:47.450Z" hostname="" tests="1" failures="0" skipped="0" time="10.621" errors="0">
+<testcase name="owner sends a bill by voice; the customer sees it live and replies" classname="owner-voice-invoice.spec.ts" time="10.621">
 </testcase>
 </testsuite>
 </testsuites>

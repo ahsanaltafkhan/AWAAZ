@@ -21,7 +21,7 @@ const voiceCommandSchema = new Schema(
   {
     userId: { type: Schema.Types.ObjectId, ref: 'User', required: true },
     language: { type: String, required: true },
-    input: { type: String, enum: ['audio', 'text'], required: true },
+    input: { type: String, enum: ['audio', 'text', 'button'], required: true },
     status: { type: String, enum: COMMAND_STATUSES, required: true, default: 'received' },
     replyTo: { type: Schema.Types.ObjectId },              // answer to a clarification question
     chatCustomerId: { type: Schema.Types.ObjectId, ref: 'Customer' },   // the customer whose chat was open when the owner spoke

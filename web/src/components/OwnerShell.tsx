@@ -6,7 +6,7 @@ import { usePathname, useRouter } from 'next/navigation';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Check, Keyboard, Mic } from 'lucide-react';
 import { api, ApiError, logout } from '@/lib/api';
-import { t, type Lang, type Word } from '@/lib/i18n';
+import { num, t, type Lang, type Word } from '@/lib/i18n';
 import { useMe, useSession } from '@/lib/session';
 import { useRecorder } from '@/lib/recorder';
 import { useSocketEvent } from '@/lib/socket';
@@ -15,7 +15,9 @@ import { CommandMessages, VoiceSheet, isBusy, type Command } from './command';
 import { Navbar } from './Navbar';
 import { Button, IconButton, Loaded, Popover, cx, useToggle } from './ui';
 
-interface Shell { L: Lang; shopName: string; listen: () => void; type: (text: string) => void; typing: boolean; setCustomer: (id: string | null) => void; done: (text?: string) => void }
+interface Shell { L: Lang; shopName: string; listen: () => void; type: (text: string) => void; typing: boolean; setCustomer: (id: string | null) => void; done: (text?: string) => void;
+  /** The same change as a voice command, asked with a button: opens the confirmation. */
+  ask: (type: string, params: object, ids?: { customerId?: string; productId?: string }) => void }
 const ShellContext = createContext<Shell | null>(null);
 export const useShell = () => useContext(ShellContext)!;
 
@@ -77,6 +79,10 @@ export function OwnerShell({ children }: { children: ReactNode }) {
       receive(await api<Command>('/voice/commands', { method: 'POST', body: form }));
     } catch (e) { fail(e); } finally { setSending(false); setReplyTo(null); }
   }, [replyTo, receive]);
+  const ask = useCallback<Shell['ask']>(async (type, params, ids) => {
+    setSending(true); setError(null); setCmd(null); setSheet(true);
+    try { receive(await api<Command>('/voice/actions', { method: 'POST', json: { type, params, ...ids } })); } catch (e) { fail(e); } finally { setSending(false); }
+  }, [receive]);
   // The recorder keeps the callback it was started with. Going through a ref makes it use the latest
   // send(), so an answer to a question keeps its replyTo (the state changes after start() is called).
   const latestSend = useRef(send);
@@ -102,17 +108,18 @@ export function OwnerShell({ children }: { children: ReactNode }) {
     setSheet(false);
     refresh();
     if (cmd.status !== 'executed') return;
-    done();
+    const change = cmd.results?.find((r) => r.ref?.change)?.ref.change;
+    done(change ? `${t(L, 'giveBack')} ${num(change)}` : undefined);
     const id = cmd.results?.find((r) => r.ref?.customerId)?.ref.customerId;
     if (id && path === '/owner/khata') router.replace(`/owner/khata?customer=${id}`);
-  }, [cmd, sheet, rec.recording, sending, refresh, done, path, router]);
+  }, [cmd, sheet, rec.recording, sending, refresh, done, path, router, L]);
 
   const latestListen = useRef(listen);
   latestListen.current = listen;
   const typing = !!me.data?.typing || micBlocked;
   const shell = useMemo<Shell>(() => ({
-    L, shopName: business?.name ?? '', typing, setCustomer, done, listen: () => latestListen.current(), type: (text) => void latestSend.current({ text }),
-  }), [L, business?.name, typing, setCustomer, done]);
+    L, shopName: business?.name ?? '', typing, setCustomer, done, ask, listen: () => latestListen.current(), type: (text) => void latestSend.current({ text }),
+  }), [L, business?.name, typing, setCustomer, done, ask]);
   const history = useToggle();
 
   if (!business?.onboarded) return null;

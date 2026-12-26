@@ -17,8 +17,8 @@ const sumIn = async (model: typeof Invoice | typeof Payment, field: string, date
 
 export async function dailySales(date = pktDate()) {
   const { start, end } = dayRange(date);
-  const [sales, received] = await Promise.all([sumIn(Invoice, 'total', 'date', start, end), sumIn(Payment, 'amount', 'receivedAt', start, end)]);
-  return { date, salesTotal: sales.total, invoiceCount: sales.count, paymentsReceived: received.total, paymentCount: received.count };
+  const [sales, cash, received] = await Promise.all([sumIn(Invoice, 'total', 'date', start, end), sumIn(Invoice, 'cashPaid', 'date', start, end), sumIn(Payment, 'amount', 'receivedAt', start, end)]);
+  return { date, salesTotal: sales.total, invoiceCount: sales.count, paymentsReceived: received.total + cash.total, paymentCount: received.count };
 }
 
 export async function pendingDues(limit = 10) {
@@ -38,7 +38,7 @@ export async function pendingDues(limit = 10) {
 
 export async function bestCustomers(period: 'today' | 'week' | 'month' | 'all' = 'month', limit = 5) {
   const rows = await Invoice.aggregate([
-    { $match: { date: { $gte: periodStart(period) } } },
+    { $match: { date: { $gte: periodStart(period) }, customerId: { $ne: null } } },
     { $group: { _id: '$customerId', customerName: { $first: '$customerName' }, spent: { $sum: '$total' }, invoices: { $sum: 1 } } },
     { $sort: { spent: -1, invoices: -1 } },
     { $limit: limit },

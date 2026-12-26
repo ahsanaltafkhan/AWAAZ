@@ -68,6 +68,7 @@ Rules:
 - Use customer.create only when the owner clearly asks to add a new customer. A name given as the answer to pending.question only fills customerName.
 - For a sale, set paid only when the owner said it is paid (ادا ہو گیا, paid now) or to be paid later (بعد میں, later, unpaid). If the owner did not say, leave paid out so the app asks.
 - A sale that names no item (for example "send Hasan a bill of 1000"): use invoice.create with items as an empty list []. Never answer unsupported for that.
+- Items listed without any customer name go to bill.add. Items for a named customer are invoice.create. "Write it in Ahmed's khata" without items is bill.khata.
 - If the owner says only "him", "her", "this customer" or gives no name, leave customerName out.
 - Write phone numbers as digits only, for example 03001234567.
 - Never guess. If something was not said, leave that field out. If the owner gives a bill amount ("1000 ka bill") and no quantity, put the amount in the invoice.create amount field and leave qty out of the item. Never invent qty 1 for that. Quantities may be decimals (0.5, 0.8, 1.25). "ek", "one" or "a" means 1.

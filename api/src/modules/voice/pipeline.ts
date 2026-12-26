@@ -13,10 +13,11 @@ import { AppError } from '../../platform/errors';
 import { TOPICS, consume, publish } from '../../platform/bus';
 import { validateIntent, type ValidatedAction } from './catalogue';
 import { resolve } from './resolver';
-import { answerQueries, executeChanges } from './executor';
+import { answerQueries, attachBill, executeBill, executeChanges } from './executor';
 import { aiClient, type PendingQuestion } from './aiClient';
 import { inOwnersScript } from './audio';
 import { PendingAction, VoiceCommand } from './voice.model';
+import { findOpenBill } from '../bills/bill.module';
 import { Customer } from '../customers/customer.model';
 
 /** Live status updates; events/consumers.ts forwards them to the owner's Socket.IO room. */
@@ -63,10 +64,24 @@ export async function decide(cmd: any) {
   if (res.state === 'clarify') return save(cmd, { status: 'needs_clarification', clarification: res.clarification, choice: null });
   if (res.state === 'choose') return save(cmd, { status: 'needs_choice', choice: res.choice, clarification: null });
 
+  const bill = res.actions.filter((a) => a.kind === 'bill');
+  const notes = [...res.notes];
+  try {
+    if (bill.length) {
+      await executeBill(bill);
+      cmd.intentActions = (cmd.intentActions as ValidatedAction[]).filter((a) => a.kind !== 'bill');   // done: never again for this command
+      cmd.markModified('intentActions');
+    }
+    notes.push(...await attachBill(res.actions));
+  } catch (err) {
+    if (!(err instanceof AppError)) throw err;
+    return save(cmd, { status: 'rejected', message: { code: err.code, text: err.message, vars: err.details }, clarification: null, choice: null });
+  }
+
   const queries = res.actions.filter((a) => a.kind === 'query');
   const changes = res.actions.filter((a) => a.kind === 'change');
   const answer = queries.length ? await answerQueries(queries) : null;
-  if (!changes.length) return save(cmd, { status: 'answered', answer, actions: res.actions, notes: res.notes, clarification: null, choice: null, completedAt: new Date() });
+  if (!changes.length) return save(cmd, { status: queries.length ? 'answered' : 'executed', answer, actions: res.actions, notes, clarification: null, choice: null, completedAt: new Date() });
 
   const expiresAt = new Date(Date.now() + config.PENDING_ACTION_TTL_SEC * 1000);
   await PendingAction.findOneAndUpdate(
@@ -74,12 +89,12 @@ export async function decide(cmd: any) {
     { $set: { actions: changes, status: 'pending', expiresAt } },
     { upsert: true, new: true },
   );
-  return save(cmd, { status: 'awaiting_confirmation', actions: res.actions, answer, notes: res.notes, expiresAt, clarification: null, choice: null });
+  return save(cmd, { status: 'awaiting_confirmation', actions: res.actions, answer, notes, expiresAt, clarification: null, choice: null });
 }
 
 // Actions that act on one customer. When the owner has a customer's chat open and did not say a name,
 // that customer is used. Other questions and reports are never touched.
-const NEEDS_CUSTOMER = new Set(['invoice.create', 'invoice.discount', 'payment.record', 'reminder.send', 'message.send', 'customer.update']);
+const NEEDS_CUSTOMER = new Set(['invoice.create', 'invoice.discount', 'payment.record', 'reminder.send', 'message.send', 'customer.update', 'bill.khata']);
 async function fillChatCustomer(actions: ValidatedAction[], chatCustomerId: unknown) {
   if (!chatCustomerId) return;
   const customer = await Customer.findById(chatCustomerId).lean();
@@ -150,7 +165,8 @@ async function onReceived(msg: { payload: { commandId: string } }) {
     return save(cmd, { ...base, status: 'rejected', message: { code: 'INVALID_INTENT', text: 'I did not understand that command. Please say it differently.', vars: { reason: v.reason } } });
   }
   if (parent && context) await save(parent, { status: 'superseded' });
-  await fillChatCustomer(v.actions, cmd.chatCustomerId);
+  // "Write it in the khata": the customer already chosen on the bill, or the one whose account is open.
+  await fillChatCustomer(v.actions, cmd.chatCustomerId ?? (v.actions.some((a) => a.type === 'bill.khata') ? (await findOpenBill())?.customerId : undefined));
   Object.assign(cmd, base, { intentActions: v.actions });
   cmd.markModified('intentActions');
   await decide(cmd);

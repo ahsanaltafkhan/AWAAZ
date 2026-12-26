@@ -6,7 +6,7 @@ export interface Product { _id: string; name: string; unit: string; price?: numb
 export interface Bill { _id: string; invoiceNumber: string; customerId: string; customerName: string; total: number; balance: number; status: 'paid' | 'partly_paid' | 'unpaid'; date: string }
 export interface Payment { _id: string; customerId: string; customerName: string; amount: number; receivedAt: string }
 
-export const useProducts = () => useQuery({ queryKey: ['products'], queryFn: () => api<{ items: Product[] }>('/products?limit=100') });
+export const useProducts = () => useQuery({ queryKey: ['products'], queryFn: () => api<{ items: Product[] }>('/products?limit=1000') });
 export const CATEGORIES = ['vegetables', 'staples', 'dairy', 'spices', 'cleaning', 'other'] as const;
 export const isLow = (p: Product) => p.stockQty > 0 && p.stockQty <= p.lowStockThreshold;
 /** Same letters after removing marks; the server search (navbar) also matches by sound. */

@@ -145,7 +145,7 @@ export function VoiceSheet({ L, recording, sending, cmd, error, acting, onStop, 
           </div>
         ))}
         {cmd.notes.map((n) => <p key={n.code} className="text-center text-sm text-ink-2">{say(L, n)}</p>)}
-        <p dir="auto" className="text-center text-sm text-ink-2">”{cmd.transcript}“</p>
+        {cmd.transcript && <p dir="auto" className="text-center text-sm text-ink-2">”{cmd.transcript}“</p>}
         <Button size={62} disabled={acting} onClick={() => onAct('confirm')}><Check className="size-6" aria-hidden />{t(L, 'yes')}</Button>
         <div className="grid grid-cols-2 gap-3"><Button look="soft" disabled={acting} onClick={onAgain}>{t(L, 'again')}</Button><Button look="soft" disabled={acting} onClick={onClose}>{t(L, 'no')}</Button></div>
       </>

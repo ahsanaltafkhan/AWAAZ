@@ -181,3 +181,11 @@ Newest entries at the bottom. Each entry: date, phase, what was done, decisions,
 * New: item pictures and categories by name (`commonItems.ts`), `GET /search` (letters or sound), `POST /voice/speech` (say it into a text box).
 * The browser test was already out of date in v2: a sale asks "paid or later?" and sells only the shop's items. The test now answers that question.
 * `docker-compose.test.yml` runs the app with the mock AI and its own database `kiryana_demo`; `npm run demo` (in `web`) fills it and takes screenshots.
+
+### Phase 2: selling at the counter
+* `modules/bills`: one open bill per shop on the server, held bills, and `finishBill`, which writes the invoice, lowers the stock and closes the bill in one transaction. A second click returns the same invoice.
+* A cash sale is an invoice without a customer (`cashPaid`). It does not go to a chat or into "best customer".
+* If the stock is too low the owner is warned and may continue; the stock stops at zero. `stockTaken` on the line keeps what really left. This changed the old voice rule (it refused), so that test was changed with it. `POST /invoices` still refuses.
+* Voice: `bill.add/change/remove/given/hold/reopen` act at once on the unsaved bill; `bill.cash` and `bill.khata` ask for confirmation. If the bill changes after the question, nothing is saved.
+* `POST /voice/actions`: a button asks for the same change as a voice command and gets the same confirmation, without AI.
+* This PC has little free memory: run the API tests with the app's `api` and `web` containers stopped.

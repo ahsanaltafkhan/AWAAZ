@@ -61,13 +61,13 @@
             "bottle",
             "suit"
           ],
-          "description": "unit",
-          "required": false
+          "description": "unit: piece, packet, kg, gram, litre, metre, dozen, box, bag, bottle or suit",
+          "required": true
         },
         "price": {
           "kind": "money",
           "description": "selling price per unit",
-          "required": false
+          "required": true
         },
         "stockQty": {
           "kind": "qty",
@@ -192,8 +192,8 @@
             },
             "qty": {
               "kind": "qty",
-              "description": "quantity; 1 if the owner says \"a\" or \"one\"",
-              "required": true
+              "description": "quantity; can be a decimal such as 0.5 or 1.25; 1 if the owner says \"a\" or \"one\"; leave out if the owner only gave the bill amount",
+              "required": false
             },
             "unitPrice": {
               "kind": "money",
@@ -202,6 +202,20 @@
             }
           },
           "description": "items sold",
+          "required": true
+        },
+        "amount": {
+          "kind": "money",
+          "description": "total bill amount in rupees, when the owner gives an amount and no quantity (for one item the quantity is worked out from it)",
+          "required": false
+        },
+        "paid": {
+          "kind": "enum",
+          "values": [
+            "paid",
+            "unpaid"
+          ],
+          "description": "paid now (paid) or to be paid later (unpaid)",
           "required": true
         }
       }
@@ -274,6 +288,116 @@
     "reminder.send": {
       "kind": "change",
       "description": "Send a payment reminder to a customer",
+      "params": {
+        "customerName": {
+          "kind": "text",
+          "description": "customer name",
+          "required": true
+        }
+      }
+    },
+    "bill.add": {
+      "kind": "bill",
+      "description": "Put items on the open bill: the owner lists items and names NO customer (\"two kilo potatoes, one tea, six eggs\")",
+      "params": {
+        "items": {
+          "kind": "items",
+          "item": {
+            "productName": {
+              "kind": "text",
+              "description": "product or item name",
+              "required": true
+            },
+            "qty": {
+              "kind": "qty",
+              "description": "quantity; can be a decimal such as 0.5 or 1.25; 1 if the owner says \"a\" or \"one\"; leave out if the owner only gave the bill amount",
+              "required": false
+            },
+            "unitPrice": {
+              "kind": "money",
+              "description": "price per unit in rupees, only if the owner said it",
+              "required": false
+            },
+            "unit": {
+              "kind": "enum",
+              "values": [
+                "piece",
+                "packet",
+                "kg",
+                "gram",
+                "litre",
+                "metre",
+                "dozen",
+                "box",
+                "bag",
+                "bottle",
+                "suit"
+              ],
+              "description": "only if the owner said a unit: \"250 gram\" is qty 250, unit gram; \"half a kilo\" is qty 0.5, unit kg",
+              "required": false
+            }
+          },
+          "description": "items to add",
+          "required": true
+        }
+      }
+    },
+    "bill.change": {
+      "kind": "bill",
+      "description": "Change the quantity of an item already on the open bill",
+      "params": {
+        "productName": {
+          "kind": "text",
+          "description": "product name",
+          "required": true
+        },
+        "qty": {
+          "kind": "qty",
+          "description": "new quantity",
+          "required": true
+        }
+      }
+    },
+    "bill.remove": {
+      "kind": "bill",
+      "description": "Take an item off the open bill",
+      "params": {
+        "productName": {
+          "kind": "text",
+          "description": "product name",
+          "required": true
+        }
+      }
+    },
+    "bill.given": {
+      "kind": "bill",
+      "description": "How much cash the customer handed over, to work out the change; no customer is named",
+      "params": {
+        "amount": {
+          "kind": "money",
+          "description": "amount handed over in rupees",
+          "required": true
+        }
+      }
+    },
+    "bill.hold": {
+      "kind": "bill",
+      "description": "Put the open bill aside for later",
+      "params": {}
+    },
+    "bill.reopen": {
+      "kind": "bill",
+      "description": "Open the bill that was put aside",
+      "params": {}
+    },
+    "bill.cash": {
+      "kind": "change",
+      "description": "The open bill is paid in cash: finish it",
+      "params": {}
+    },
+    "bill.khata": {
+      "kind": "change",
+      "description": "Write the open bill in a customer's khata (to be paid later)",
       "params": {
         "customerName": {
           "kind": "text",
@@ -436,6 +560,14 @@
                 "payment.record",
                 "message.send",
                 "reminder.send",
+                "bill.add",
+                "bill.change",
+                "bill.remove",
+                "bill.given",
+                "bill.hold",
+                "bill.reopen",
+                "bill.cash",
+                "bill.khata",
                 "customer.search",
                 "product.search",
                 "invoice.search",
@@ -512,12 +644,35 @@
                       },
                       "unitPrice": {
                         "type": "integer"
+                      },
+                      "unit": {
+                        "type": "string",
+                        "enum": [
+                          "piece",
+                          "packet",
+                          "kg",
+                          "gram",
+                          "litre",
+                          "metre",
+                          "dozen",
+                          "box",
+                          "bag",
+                          "bottle",
+                          "suit"
+                        ]
                       }
                     }
                   }
                 },
                 "amount": {
                   "type": "integer"
+                },
+                "paid": {
+                  "type": "string",
+                  "enum": [
+                    "paid",
+                    "unpaid"
+                  ]
                 },
                 "invoiceNumber": {
                   "type": "string"

@@ -26,10 +26,12 @@ const f = {
   items: (item: Record<string, Field>, description: string): Field => ({ kind: 'items', item, description, required: true }),
 };
 
-export type ActionKind = 'change' | 'query' | 'none';
+/** change: business records, needs confirmation. bill: the unsaved bill on the screen, done at once. query: read-only. none: nothing to do. */
+export type ActionKind = 'change' | 'bill' | 'query' | 'none';
 export interface ActionDef { kind: ActionKind; description: string; params: Record<string, Field> }
 
 const saleItem = { productName: f.text('product or item name', true), qty: f.qty('quantity; can be a decimal such as 0.5 or 1.25; 1 if the owner says "a" or "one"; leave out if the owner only gave the bill amount'), unitPrice: f.money('price per unit in rupees, only if the owner said it') };
+const billItem = { ...saleItem, unit: f.enumOf(UNITS, 'only if the owner said a unit: "250 gram" is qty 250, unit gram; "half a kilo" is qty 0.5, unit kg') };
 const PERIODS = ['today', 'week', 'month', 'all'] as const;
 
 export const CATALOGUE = {
@@ -46,6 +48,15 @@ export const CATALOGUE = {
   'payment.record': { kind: 'change', description: 'Customer paid money', params: { customerName: f.text('customer name', true), amount: f.money('amount paid in rupees', true), method: f.enumOf(PAYMENT_METHODS, 'how they paid') } },
   'message.send': { kind: 'change', description: 'Send a chat message to a customer', params: { customerName: f.text('customer name', true), text: { kind: 'message', required: true, description: 'the message, as the owner would say it to the customer' } } },
   'reminder.send': { kind: 'change', description: 'Send a payment reminder to a customer', params: { customerName: f.text('customer name', true) } },
+  // ---- the bill open on the sale screen
+  'bill.add': { kind: 'bill', description: 'Put items on the open bill: the owner lists items and names NO customer ("two kilo potatoes, one tea, six eggs")', params: { items: f.items(billItem, 'items to add') } },
+  'bill.change': { kind: 'bill', description: 'Change the quantity of an item already on the open bill', params: { productName: f.text('product name', true), qty: f.qty('new quantity', true) } },
+  'bill.remove': { kind: 'bill', description: 'Take an item off the open bill', params: { productName: f.text('product name', true) } },
+  'bill.given': { kind: 'bill', description: 'How much cash the customer handed over, to work out the change; no customer is named', params: { amount: f.money('amount handed over in rupees', true) } },
+  'bill.hold': { kind: 'bill', description: 'Put the open bill aside for later', params: {} },
+  'bill.reopen': { kind: 'bill', description: 'Open the bill that was put aside', params: {} },
+  'bill.cash': { kind: 'change', description: 'The open bill is paid in cash: finish it', params: {} },
+  'bill.khata': { kind: 'change', description: 'Write the open bill in a customer\'s khata (to be paid later)', params: { customerName: f.text('customer name', true) } },
   // ---- questions (read-only: answered from MongoDB straight away, no confirmation)
   'customer.search': { kind: 'query', description: 'Find customers', params: { query: f.text('name to look for') } },
   'product.search': { kind: 'query', description: 'Find products / check stock of a product', params: { query: f.text('product name') } },

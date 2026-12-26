@@ -4,6 +4,8 @@ import { Invoice } from '../invoices/invoice.model';
 import { createInvoice, applyDiscount, listInvoices, getInvoice } from '../invoices/invoice.service';
 import { createCustomer, updateCustomer, searchCustomers } from '../customers/customer.service';
 import { createProduct, updateProduct, stockAction, searchProducts } from '../products/product.service';
+import { addLine, billTotal, findOpenBill, finishBill, holdBill, lineTotal, reopenBill, setBill, setLine } from '../bills/bill.module';
+import { Product } from '../products/product.model';
 import { recordPayment } from '../payments/payment.module';
 import { sendReminder } from '../reminders/reminder.module';
 import { sendMessage } from '../chat/chat.module';
@@ -11,7 +13,7 @@ import * as reports from '../reports/report.service';
 import { AppError } from '../../platform/errors';
 import { normalizeName } from '../../platform/text';
 import { pktDate } from '../../platform/time';
-import type { ResolvedAction } from './resolver';
+import type { Message, ResolvedAction } from './resolver';
 
 export interface ActionResult { type: string; ok: boolean; ref?: Record<string, unknown>; error?: { code: string; message: string } }
 
@@ -43,6 +45,39 @@ export async function answerQueries(actions: ResolvedAction[]) {
     answers.push({ type: a.type, data });
   }
   return answers;
+}
+
+/** Changes of the unsaved bill on the screen. They write no business record, so they need no confirmation. */
+export async function executeBill(actions: ResolvedAction[]) {
+  for (const a of actions) {
+    switch (a.type) {
+      case 'bill.add': for (const it of a.items!) await addLine({ productId: it.productId, name: it.name, qty: it.qty, unitPrice: it.unitPrice ?? undefined }); break;
+      case 'bill.change': await setLine(a.lineId!, a.params.qty); break;
+      case 'bill.remove': await setLine(a.lineId!, 0); break;
+      case 'bill.given': await setBill({ given: a.params.amount }); break;
+      case 'bill.hold': await holdBill(); break;
+      case 'bill.reopen': await reopenBill(); break;
+      default: throw new Error(`not a bill action: ${a.type}`);
+    }
+  }
+}
+
+/** Shows the owner exactly what finishing the open bill will save. Returns warnings about stock. */
+export async function attachBill(actions: ResolvedAction[]) {
+  const notes: Message[] = [];
+  for (const a of actions.filter((x) => x.type === 'bill.cash' || x.type === 'bill.khata')) {
+    const bill = await findOpenBill();
+    if (!bill?.lines.length) throw new AppError(422, 'EMPTY_BILL', 'There is nothing on the bill');
+    const products = new Map((await Product.find({ _id: { $in: bill.lines.map((l) => l.productId).filter(Boolean) } }).lean()).map((p) => [String(p._id), p]));
+    a.bill = { id: String(bill._id), given: bill.given ?? null };
+    a.total = billTotal(bill.lines);
+    a.items = bill.lines.map((l) => {
+      const p = products.get(String(l.productId));
+      if (p && l.qty > p.stockQty) notes.push({ code: 'LOW_STOCK', text: `Only ${p.stockQty} ${p.unit} of ${p.name} in stock.`, vars: { product: p.name, available: p.stockQty } });
+      return { productId: l.productId ? String(l.productId) : undefined, name: l.name, qty: l.qty, unitPrice: l.unitPrice, lineTotal: lineTotal(l), unit: p?.unit, image: p?.image ?? null };
+    });
+  }
+  return notes;
 }
 
 /** Business changes, in the order the owner said them. Runs only after confirmation. */
@@ -93,12 +128,19 @@ export async function executeChanges(actions: ResolvedAction[], voiceCommandId: 
         }
         case 'invoice.create': {
           const inv = await createInvoice({
-            customerId: await customerId(a), voiceCommandId,
+            customerId: await customerId(a), voiceCommandId, allowShort: true,
             items: a.items!.map((it) => (it.productId ? { productId: it.productId, qty: it.qty, unitPrice: it.unitPrice ?? undefined } : { name: it.name, qty: it.qty, unitPrice: it.unitPrice ?? undefined })),
           });
           if (p.paid === 'paid') await recordPayment({ customerId: String(inv.customerId), amount: inv.total, invoiceId: String(inv._id), voiceCommandId });
           const billed = p.paid === 'paid' ? await Invoice.findById(inv._id).lean() : inv;
           ref = { invoiceId: String(inv._id), invoiceNumber: inv.invoiceNumber, total: inv.total, status: billed?.status };
+          break;
+        }
+        case 'bill.cash': case 'bill.khata': {
+          const { invoice: inv, change } = await finishBill({
+            billId: a.bill!.id, expectedTotal: a.total, voiceCommandId, ...(a.type === 'bill.cash' ? { to: 'cash' } : { to: 'khata', customerId: await customerId(a) }),
+          });
+          ref = { invoiceId: String(inv._id), invoiceNumber: inv.invoiceNumber, total: inv.total, status: inv.status, change };
           break;
         }
         case 'invoice.discount': {

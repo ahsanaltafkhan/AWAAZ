@@ -240,9 +240,10 @@ describe('business rules are checked before the confirmation card', () => {
     const c = await say(O, 'overpay', { actions: [act('payment.record', { customerName: 'Ahmed', amount: 999999, method: null })] });
     expect(c).toMatchObject({ status: 'rejected', message: { code: 'OVERPAYMENT', vars: { due: 10000 } } });
   });
-  it('selling more than is in stock', async () => {
+  it('selling more than is in stock: the owner is warned and may still continue', async () => {
     const c = await say(O, 'too much tea', { actions: [saleTo('Ahmed', [item('tea', 10)])] });
-    expect(c).toMatchObject({ status: 'rejected', message: { code: 'INSUFFICIENT_STOCK', vars: { available: 5 } } });
+    expect(c).toMatchObject({ status: 'awaiting_confirmation', notes: [{ code: 'LOW_STOCK', vars: { available: 5 } }] });
+    await request(app).post(`/api/v1/voice/commands/${c.id}/cancel`).set(O.auth).expect(200);
   });
   it('a sale with no item asks which item, and offers the inventory list', async () => {
     const q = await say(O, 'bill of 1000, no item', { actions: [act('invoice.create', { customerName: 'Ahmed', items: [], paid: 'unpaid' })] });

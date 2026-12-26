@@ -78,6 +78,7 @@ export async function sendMessage(input: { customerId: string; from: Side; text:
 export async function cardFromEvent(msg: BusMessage<any>) {
   if (!(CARD_TYPES as readonly string[]).includes(msg.type)) return;
   const p = msg.payload;
+  if (!p.customerId) return;   // a cash sale without a customer has no chat
   const business = await Business.findById(msg.tenantId, { name: 1 }).lean();
   const m = await Message.findOneAndUpdate(
     { eventId: msg.eventId },

@@ -19,6 +19,7 @@ import { reportRouter, dashboardRouter } from './modules/reports/report.routes';
 import { voiceRouter } from './modules/voice/voice.routes';
 import { auditRouter } from './modules/audit/audit.module';
 import { chatRouter } from './modules/chat/chat.module';
+import { billRouter } from './modules/bills/bill.module';
 import { searchRouter } from './modules/search/search.routes';
 import { portalRouter } from './modules/portal/portal.routes';
 
@@ -58,6 +59,7 @@ export function createApp() {
   v1.use('/products', owner, productRouter);
   v1.use('/inventory', owner, inventoryRouter);
   v1.use('/search', owner, searchRouter);
+  v1.use('/bills', owner, billRouter);
   v1.use('/invoices', owner, invoiceRouter);
   v1.use('/payments', owner, paymentRouter);
   v1.use('/reminders', owner, reminderRouter);

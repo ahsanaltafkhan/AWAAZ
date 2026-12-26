@@ -237,5 +237,187 @@
     "params": {}
    }
   ]
+ },
+ {
+  "say": {
+   "ur": "دو کلو آلو، ایک چائے، چھ انڈے",
+   "pa": "دو کلو آلو، اک چاہ، چھے آنڈے",
+   "ps": "دوه کیلو الو، یوه چای، شپږ هګۍ",
+   "sd": "ٻه ڪلو پٽاٽا، هڪ چانهه، ڇهه آنا",
+   "skr": "ݙو کلو آلو، ہک چاہ، چھی آنے"
+  },
+  "english": "two kilo potatoes, one tea, six eggs",
+  "actions": [
+   {
+    "type": "bill.add",
+    "params": {
+     "items": [
+      {
+       "productName": "آلو",
+       "qty": 2,
+       "unit": "kg"
+      },
+      {
+       "productName": "چائے",
+       "qty": 1
+      },
+      {
+       "productName": "انڈے",
+       "qty": 6
+      }
+     ]
+    }
+   }
+  ]
+ },
+ {
+  "say": {
+   "ur": "آدھا کلو ٹماٹر اور ڈھائی سو گرام مرچ",
+   "pa": "ادھا کلو ٹماٹر تے ڈھائی سو گرام مرچ",
+   "ps": "نیم کیلو رومیان او دوه نیم سوه ګرامه مرچ",
+   "sd": "اڌ ڪلو ٽماٽا ۽ اڍائي سئو گرام مرچ",
+   "skr": "ادھا کلو ٹماٹر تے ڈھائی سو گرام مرچ"
+  },
+  "english": "half a kilo tomatoes and 250 grams of chilli",
+  "actions": [
+   {
+    "type": "bill.add",
+    "params": {
+     "items": [
+      {
+       "productName": "ٹماٹر",
+       "qty": 0.5,
+       "unit": "kg"
+      },
+      {
+       "productName": "مرچ",
+       "qty": 250,
+       "unit": "gram"
+      }
+     ]
+    }
+   }
+  ]
+ },
+ {
+  "say": {
+   "ur": "چائے نکال دو",
+   "pa": "چاہ کڈھ دیو",
+   "ps": "چای لرې کړه",
+   "sd": "چانهه ڪڍي ڇڏيو",
+   "skr": "چاہ کڈھ ݙیو"
+  },
+  "english": "take the tea off",
+  "actions": [
+   {
+    "type": "bill.remove",
+    "params": {
+     "productName": "چائے"
+    }
+   }
+  ]
+ },
+ {
+  "say": {
+   "ur": "آلو تین کلو کر دو",
+   "pa": "آلو تن کلو کر دیو",
+   "ps": "الو درې کیلو کړه",
+   "sd": "پٽاٽا ٽي ڪلو ڪريو",
+   "skr": "آلو ترے کلو کر ݙیو"
+  },
+  "english": "make the potatoes three kilos",
+  "actions": [
+   {
+    "type": "bill.change",
+    "params": {
+     "productName": "آلو",
+     "qty": 3
+    }
+   }
+  ]
+ },
+ {
+  "say": {
+   "ur": "گاہک نے ایک ہزار دیے",
+   "pa": "گاہک نے اک ہزار دِتے",
+   "ps": "پېرودونکي زر روپۍ راکړې",
+   "sd": "گراهڪ هڪ هزار ڏنا",
+   "skr": "گاہک نے ہک ہزار ݙتے"
+  },
+  "english": "the customer gave one thousand",
+  "actions": [
+   {
+    "type": "bill.given",
+    "params": {
+     "amount": 1000
+    }
+   }
+  ]
+ },
+ {
+  "say": {
+   "ur": "بل روک لو",
+   "pa": "بل روک لوو",
+   "ps": "بل وساته",
+   "sd": "بل روڪي ڇڏيو",
+   "skr": "بل روک گھنو"
+  },
+  "english": "hold the bill",
+  "actions": [
+   {
+    "type": "bill.hold",
+    "params": {}
+   }
+  ]
+ },
+ {
+  "say": {
+   "ur": "روکا ہوا بل کھولو",
+   "pa": "روکیا بل کھولو",
+   "ps": "ساتلی بل خلاص کړه",
+   "sd": "روڪيل بل کوليو",
+   "skr": "روکیا ہویا بل کھولو"
+  },
+  "english": "open the held bill",
+  "actions": [
+   {
+    "type": "bill.reopen",
+    "params": {}
+   }
+  ]
+ },
+ {
+  "say": {
+   "ur": "نقد مل گیا",
+   "pa": "نقد مل گیا اے",
+   "ps": "نغدې راغلې",
+   "sd": "نقد ملي ويا",
+   "skr": "نقد مل ڳیا"
+  },
+  "english": "cash received",
+  "actions": [
+   {
+    "type": "bill.cash",
+    "params": {}
+   }
+  ]
+ },
+ {
+  "say": {
+   "ur": "احمد کے کھاتے میں لکھ دو",
+   "pa": "احمد دے کھاتے وچ لکھ دیو",
+   "ps": "د احمد په کهاته کې یې ولیکه",
+   "sd": "احمد جي کاتي ۾ لکو",
+   "skr": "احمد دے کھاتے اِچ لکھ ݙیو"
+  },
+  "english": "write it in Ahmed's khata",
+  "actions": [
+   {
+    "type": "bill.khata",
+    "params": {
+     "customerName": "احمد"
+    }
+   }
+  ]
  }
 ]

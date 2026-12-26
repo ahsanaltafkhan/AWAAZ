@@ -11,6 +11,7 @@ const lineSchema = new Schema(
     qty: { type: Number, required: true, min: 0.001 },
     unitPrice: { type: Number, required: true, min: 0 },
     lineTotal: { type: Number, required: true, min: 0 },
+    stockTaken: { type: Number, min: 0 },      // what really left the stock (less than qty when the stock was too low)
   },
   { _id: false },
 );
@@ -18,8 +19,8 @@ const lineSchema = new Schema(
 const invoiceSchema = new Schema(
   {
     invoiceNumber: { type: String, required: true },          // INV-000001, unique within the business
-    customerId: { type: Schema.Types.ObjectId, ref: 'Customer', required: true },
-    customerName: { type: String, required: true },           // snapshot at the time of sale
+    customerId: { type: Schema.Types.ObjectId, ref: 'Customer', required: function (this: { cashPaid?: number }) { return !this.cashPaid; } },   // a cash sale needs no customer
+    customerName: { type: String, default: '' },              // snapshot at the time of sale
     customerPhone: { type: String },                          // links the invoice to the customer portal
     businessName: { type: String },                           // snapshot shown in the customer portal
     items: { type: [lineSchema], validate: [(v: unknown[]) => v.length > 0, 'At least one item'] },
@@ -28,6 +29,7 @@ const invoiceSchema = new Schema(
     total: { type: Number, required: true, min: 0 },
     paid: { type: Number, default: 0, min: 0 },
     balance: { type: Number, required: true, min: 0 },
+    cashPaid: { type: Number, default: 0, min: 0 },           // paid at the counter, in the drawer (not a khata payment)
     status: { type: String, enum: INVOICE_STATUSES, required: true },
     date: { type: Date, required: true, default: () => new Date() },
     notes: { type: String, maxlength: 300 },

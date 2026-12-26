@@ -1,5 +1,6 @@
 // Voice command API (owner only).
 //   POST /voice/commands                 audio upload (multipart "audio") or typed {text} for mock mode and tests; 202
+//   POST /voice/actions                  the same change asked with a button: no AI, but the same checks and confirmation
 //   GET  /voice/commands                 command history
 //   GET  /voice/commands/:id             one command (with the raw AI output, for transparency)
 //   POST /voice/commands/:id/confirm     the ONLY way a business change is executed
@@ -22,8 +23,10 @@ import { Business, LANGUAGES } from '../businesses/business.model';
 import { OPEN_STATUSES, PendingAction, VoiceCommand } from './voice.model';
 import { checkWav } from './audio';
 import { speechToText } from './speech';
+import { CATALOGUE, isChange, validateIntent, type ActionType } from './catalogue';
 import { decide, deleteAudio, toView } from './pipeline';
 import { Customer } from '../customers/customer.model';
+import { Product } from '../products/product.model';
 
 const AUDIO_TYPES = new Set(['audio/wav', 'audio/x-wav', 'audio/wave']);   // the browser converts to WAV before uploading
 
@@ -83,6 +86,40 @@ const createSchema = z.object({
 
 export const voiceRouter = Router();
 
+async function replaceUnfinished(userId: string, except?: string) {
+  const open = await VoiceCommand.find({ userId, status: { $in: OPEN_STATUSES.filter((s) => s !== 'received' && s !== 'processing') }, ...(except && { _id: { $ne: new Types.ObjectId(except) } }) }, { _id: 1 }).lean();
+  if (!open.length) return;
+  const ids = open.map((o) => o._id);
+  await VoiceCommand.updateMany({ _id: { $in: ids } }, { status: 'superseded' });
+  await PendingAction.updateMany({ commandId: { $in: ids }, status: 'pending' }, { status: 'cancelled' });
+}
+
+const actionSchema = z.object({
+  type: z.string().refine((t): t is ActionType => Object.hasOwn(CATALOGUE, t) && isChange(t as ActionType), 'Not a change'),
+  params: z.record(z.string(), z.unknown()).default({}),
+  customerId: z.string().refine(isValidObjectId, 'Invalid id').optional(),   // buttons know the record, so nothing is looked up by name
+  productId: z.string().refine(isValidObjectId, 'Invalid id').optional(),
+}).strict();
+voiceRouter.post('/actions', async (req, res) => {
+  const body = parse(actionSchema, req.body);
+  const ctx = getContext()!;
+  const [customer, product] = await Promise.all([body.customerId ? Customer.findById(body.customerId).lean() : null, body.productId ? Product.findById(body.productId).lean() : null]);
+  if (body.customerId && !customer) throw Errors.notFound('Customer');
+  if (body.productId && !product) throw Errors.notFound('Product');
+  const checked = validateIntent({ actions: [{ type: body.type, params: { ...body.params, ...(customer && { customerName: customer.name }), ...(product && { productName: product.name }) } }] });
+  if (!checked.ok) throw Errors.badRequest(checked.reason);
+  const [action] = checked.actions;
+  if (action.invalid.length || action.missing.length) throw Errors.badRequest(`Check ${[...action.invalid, ...action.missing].join(', ')}`);
+  await replaceUnfinished(ctx.userId!);
+  const business = await Business.findById(ctx.tenantId).lean();
+  const cmd = await VoiceCommand.create({
+    userId: ctx.userId, language: business?.language ?? 'ur', status: 'processing', input: 'button', intentActions: checked.actions,
+    overrides: { ...(customer && { '0:customerName': String(customer._id) }), ...(product && { '0:productName': String(product._id) }) },
+  });
+  await decide(cmd);
+  res.status(201).json(toView(cmd));
+});
+
 voiceRouter.post('/commands', audioUpload, async (req, res) => {
   const file = req.file;
   try {
@@ -105,12 +142,7 @@ voiceRouter.post('/commands', audioUpload, async (req, res) => {
       chatCustomerId ??= parent.chatCustomerId ? String(parent.chatCustomerId) : undefined;   // an answer keeps the question's customer
     }
     // A new command replaces any unfinished one (this is how "no, I meant ..." corrections work).
-    const open = await VoiceCommand.find({ userId: ctx.userId, status: { $in: OPEN_STATUSES.filter((s) => s !== 'received' && s !== 'processing') }, ...(body.replyTo && { _id: { $ne: new Types.ObjectId(body.replyTo) } }) }, { _id: 1 }).lean();
-    if (open.length) {
-      const ids = open.map((o) => o._id);
-      await VoiceCommand.updateMany({ _id: { $in: ids } }, { status: 'superseded' });
-      await PendingAction.updateMany({ commandId: { $in: ids }, status: 'pending' }, { status: 'cancelled' });
-    }
+    await replaceUnfinished(ctx.userId!, body.replyTo);
 
     const cmd = await VoiceCommand.create({
       userId: ctx.userId, language, status: 'received', replyTo: body.replyTo, chatCustomerId,

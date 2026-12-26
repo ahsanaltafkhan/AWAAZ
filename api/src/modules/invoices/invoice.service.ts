@@ -1,16 +1,16 @@
-import mongoose, { isValidObjectId, Types } from 'mongoose';
+import { isValidObjectId, Types, type ClientSession } from 'mongoose';
 import { Invoice, statusFor, type InvoiceStatus } from './invoice.model';
 import { Customer } from '../customers/customer.model';
 import { Product } from '../products/product.model';
 import { Business } from '../businesses/business.model';
-import { changeStock } from '../products/product.service';
+import { changeStock, takeStock } from '../products/product.service';
 import { getContext } from '../../platform/context';
 import { AppError, Errors } from '../../platform/errors';
 import { publishDomainEvent } from '../../platform/events';
 import { inTransaction } from '../../platform/tx';
 
 export interface InvoiceLineInput { productId?: string; name?: string; qty: number; unitPrice?: number }
-export interface InvoiceInput { customerId: string; items: InvoiceLineInput[]; discount?: number; date?: Date; notes?: string; voiceCommandId?: string }
+export interface InvoiceInput { customerId: string; items: InvoiceLineInput[]; discount?: number; date?: Date; notes?: string; voiceCommandId?: string; allowShort?: boolean }
 
 const tenantOid = () => new Types.ObjectId(getContext()!.tenantId);
 
@@ -19,7 +19,7 @@ export async function createInvoice(input: InvoiceInput) {
   if (!customer) throw Errors.notFound('Customer');
 
   // Resolve every line before touching the database.
-  const lines = [] as { productId?: Types.ObjectId; name: string; qty: number; unitPrice: number; lineTotal: number }[];
+  const lines: SaleLine[] = [];
   for (const l of input.items) {
     if (l.productId) {
       const p = isValidObjectId(l.productId) ? await Product.findById(l.productId).lean() : null;
@@ -33,32 +33,47 @@ export async function createInvoice(input: InvoiceInput) {
       lines.push({ name: l.name, qty: l.qty, unitPrice: l.unitPrice, lineTotal: Math.round(l.qty * l.unitPrice) });
     }
   }
-  const subtotal = lines.reduce((a, l) => a + l.lineTotal, 0);
-  const discount = input.discount ?? 0;
-  if (discount > subtotal) throw new AppError(422, 'DISCOUNT_TOO_LARGE', 'Discount cannot be more than the bill');
-  const total = subtotal - discount;
-
-  const invoice = await inTransaction(async (session) => {
-    // Atomic per-business counter => unique, gap-free numbers even under concurrency.
-    const biz = await Business.findOneAndUpdate({ _id: tenantOid() }, { $inc: { invoiceSeq: 1 } }, { new: true, session });
-    const invoiceNumber = `INV-${String(biz!.invoiceSeq).padStart(6, '0')}`;
-    const [inv] = await Invoice.create([{
-      invoiceNumber, customerId: customer._id, customerName: customer.name, customerPhone: customer.phone, businessName: biz!.name,
-      items: lines, subtotal, discount, total, paid: 0, balance: total, status: statusFor(total, 0),
-      date: input.date ?? new Date(), notes: input.notes, voiceCommandId: input.voiceCommandId,
-    }], { session });
-    for (const l of lines) {
-      if (l.productId) await changeStock(l.productId, -l.qty, 'sale', { reason: invoiceNumber, refType: 'invoice', refId: inv._id, session });
-    }
-    return inv.toObject();
-  });
-
-  await publishDomainEvent('invoice.created', {
-    invoiceId: String(invoice._id), invoiceNumber: invoice.invoiceNumber, customerId: String(customer._id),
-    customerPhone: customer.phone ?? null, total: invoice.total, items: lines.map((l) => ({ name: l.name, qty: l.qty })),
-  });
+  const invoice = await inTransaction((session) => writeInvoice(session, { ...input, customer, lines }));
+  await announceInvoice(invoice);
   return invoice;
 }
+
+export interface SaleLine { productId?: Types.ObjectId; name: string; qty: number; unitPrice: number; lineTotal: number }
+export interface Sale {
+  customer: { _id: Types.ObjectId; name: string; phone?: string | null } | null; lines: SaleLine[]; discount?: number; date?: Date; notes?: string; voiceCommandId?: string;
+  cash?: boolean;         // paid in full at the counter
+  allowShort?: boolean;   // sell more than the stock says: the stock then goes to zero, never below
+}
+/** Writes the invoice and lowers the stock, inside the caller's transaction. */
+export async function writeInvoice(session: ClientSession, sale: Sale) {
+  const { customer, lines, discount = 0 } = sale;
+  const subtotal = lines.reduce((a, l) => a + l.lineTotal, 0);
+  if (discount > subtotal) throw new AppError(422, 'DISCOUNT_TOO_LARGE', 'Discount cannot be more than the bill');
+  const total = subtotal - discount;
+  const paid = sale.cash ? total : 0;
+  // Atomic per-business counter => unique, gap-free numbers even under concurrency.
+  const biz = await Business.findOneAndUpdate({ _id: tenantOid() }, { $inc: { invoiceSeq: 1 } }, { new: true, session });
+  const invoiceNumber = `INV-${String(biz!.invoiceSeq).padStart(6, '0')}`;
+  const _id = new Types.ObjectId();
+  const items = [];
+  for (const l of lines) {
+    const ref = { reason: invoiceNumber, refType: 'invoice' as const, refId: _id, session };
+    const stockTaken = !l.productId ? undefined : sale.allowShort ? await takeStock(l.productId, l.qty, ref) : (await changeStock(l.productId, -l.qty, 'sale', ref), l.qty);
+    items.push({ ...l, stockTaken });
+  }
+  const [inv] = await Invoice.create([{
+    _id, invoiceNumber, customerId: customer?._id, customerName: customer?.name, customerPhone: customer?.phone, businessName: biz!.name,
+    items, subtotal, discount, total, paid, balance: total - paid, cashPaid: paid, status: statusFor(total, paid),
+    date: sale.date ?? new Date(), notes: sale.notes, voiceCommandId: sale.voiceCommandId,
+  }], { session });
+  return inv.toObject();
+}
+/** After the transaction: tells the chat, the audit log, the cache and the open screens. */
+export const announceInvoice = (inv: { _id: Types.ObjectId; invoiceNumber: string; customerId?: Types.ObjectId | null; customerPhone?: string | null; total: number; items: { name: string; qty: number }[] }) =>
+  publishDomainEvent('invoice.created', {
+    invoiceId: String(inv._id), invoiceNumber: inv.invoiceNumber, customerId: inv.customerId ? String(inv.customerId) : null,
+    customerPhone: inv.customerPhone ?? null, total: inv.total, items: inv.items.map((l) => ({ name: l.name, qty: l.qty })),
+  });
 
 export interface InvoiceQuery { status?: InvoiceStatus; customerId?: string; from?: Date; to?: Date; number?: string; limit?: number; skip?: number }
 

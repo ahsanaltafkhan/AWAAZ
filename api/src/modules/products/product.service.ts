@@ -1,6 +1,7 @@
 import { isValidObjectId, type ClientSession, type Types } from 'mongoose';
 import { Product, InventoryTransaction } from './product.model';
 import { Errors, AppError } from '../../platform/errors';
+import { commonItemFor } from './commonItems';
 import { escapeRegex, normalizeName } from '../../platform/text';
 import { publishDomainEvent } from '../../platform/events';
 import { inTransaction } from '../../platform/tx';
@@ -37,11 +38,15 @@ export async function getProduct(id: string) {
   return isValidObjectId(id) ? Product.findById(id).lean() : null;
 }
 
-/** Exact normalised name first, then prefix (used by invoices and the voice resolver). */
+/** Exact name, then its beginning, then the same everyday item under another name ("دودھ" finds "تازہ دودھ"). */
 export async function findProductByName(name: string) {
   const n = normalizeName(name);
   const exact = await Product.find({ nameNormalized: n }).limit(5).lean();
-  return exact.length ? exact : Product.find({ nameNormalized: { $regex: `^${escapeRegex(n)}` } }).limit(5).lean();
+  if (exact.length) return exact;
+  const starts = await Product.find({ nameNormalized: { $regex: `^${escapeRegex(n)}` } }).limit(5).lean();
+  const known = starts.length ? undefined : commonItemFor(name);
+  if (!known) return starts;
+  return (await Product.find().limit(1000).lean()).filter((p) => commonItemFor(p.name)?.key === known.key).slice(0, 5);
 }
 
 /**
@@ -64,6 +69,24 @@ export async function changeStock(
     productId: p._id, productName: p.name, type, qtyChange: delta, qtyAfter: p.stockQty, reason: opts.reason, refType: opts.refType, refId: opts.refId,
   }], { session: opts.session });
   return p.toObject();
+}
+
+/** For a sale the owner wants to finish although the stock says there is too little: takes what is there. Returns what was taken. */
+export async function takeStock(productId: Types.ObjectId, qty: number, opts: { reason: string; refType: 'invoice'; refId: Types.ObjectId; session: ClientSession }) {
+  const p = await Product.findById(productId).session(opts.session).lean();
+  if (!p) throw Errors.notFound('Product');
+  const taken = Math.min(qty, p.stockQty);
+  if (taken > 0) await changeStock(productId, -taken, 'sale', opts);
+  return taken;
+}
+
+/** The items sold most often in the last 30 days, best first. */
+export async function bestSellers(limit = 15): Promise<string[]> {
+  const rows = await InventoryTransaction.aggregate([
+    { $match: { type: 'sale', createdAt: { $gte: new Date(Date.now() - 30 * 86_400_000) } } },
+    { $group: { _id: '$productId', times: { $sum: 1 } } }, { $sort: { times: -1, _id: 1 } }, { $limit: limit },
+  ]);
+  return rows.map((r) => String(r._id));
 }
 
 /** Voice/REST actions stock.add / stock.reduce / stock.adjust. "adjust" sets the counted quantity. */
