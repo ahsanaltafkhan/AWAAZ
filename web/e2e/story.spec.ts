@@ -112,4 +112,5 @@ test('one day in the shop', async ({ page, browser }) => {
   await expect(main.getByText('آج کا حساب بند ہو گیا')).toBeVisible();
   expect((await call(page, 'GET', '/reports/today')).drawer).toMatchObject({ expected: 1500, counted: 1490, difference: -10 });
   expect((await call(page, 'GET', '/invoices')).items).toHaveLength(3);
+  await customer.context().close();
 });

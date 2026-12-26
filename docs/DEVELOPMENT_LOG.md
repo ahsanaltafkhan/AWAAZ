@@ -232,3 +232,12 @@ Newest entries at the bottom. Each entry: date, phase, what was done, decisions,
 * Undo writes the cancelling entries of Phase 4. Cash taken out has its own cancelling entry.
 * "Cash" is money paid at the counter. A sale on khata that is paid later the same day stays "khata", and the payment goes to the drawer.
 * `web/e2e/story.spec.ts` is the whole day in one browser test, with the amounts checked after every step.
+
+## Final checks
+
+* Five sentences with real Gemini (one per language, new and old commands): all five gave the right action.
+* A lost reply no longer hides a command: the page keeps what the live update brought (tested in `counter.spec.ts`).
+* Docker ran out of memory several times during the browser tests. Build one image at a time.
+* If sending failed right after a finished command, the window closed without a word. It now stays open and shows the error.
+* The "say only this part again" box could close by itself just after the page was loaded. Fixed.
+* Browser tests: 5 of 5, twice in a row. Server tests: 377 of 377 (the server code has not changed since).

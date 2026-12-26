@@ -51,4 +51,11 @@ test('counter: cash sale with change, a held bill, and a bill in the khata', asy
   await expect(bill.getByText('سامان دبائیں یا بولیں')).toBeVisible();
   expect((await call(page, 'GET', '/invoices')).items).toHaveLength(2);
   expect((await call(page, 'GET', '/products?q=آلو')).items[0].stockQty).toBe(5);
+
+  // Weak internet: the server gets the command, but its reply is lost. The question still opens.
+  await page.route('**/voice/commands', async (route) => { await route.fetch(); await route.abort(); });
+  await page.getByTitle('Type instead (testing)').click();
+  await page.getByTestId('command-text').fill('احمد کو بتا دو کہ آپ کی مشین تیار ہے');
+  await page.getByTestId('command-text').press('Enter');
+  await expect(page.getByRole('button', { name: 'ہاں، کر دو' })).toBeVisible();
 });

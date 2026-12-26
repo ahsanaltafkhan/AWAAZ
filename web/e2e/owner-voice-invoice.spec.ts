@@ -98,4 +98,6 @@ test('owner sends a bill by voice; the customer sees it live and replies', async
   await page.reload();
   await expect(page.getByRole('banner').getByText('ریاض سلائی مشین')).toBeVisible();
   await shot(page, '08_phone');
+  await customer.context().close();
+  await page.context().close();
 });

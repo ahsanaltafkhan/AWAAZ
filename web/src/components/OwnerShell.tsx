@@ -66,7 +66,7 @@ export function OwnerShell({ children }: { children: ReactNode }) {
   const receive = useCallback((c: Command) => {
     setCmd((old) => (!old || c.createdAt > old.createdAt || (c.id === old.id && c.updatedAt >= old.updatedAt) ? c : old));
   }, []);
-  useSocketEvent('command.status', receive);
+  useSocketEvent('command.status', useCallback((c: Command) => { receive(c); setError(null); }, [receive]));
   // If a live update is missed, ask again every 3 seconds until the command is finished.
   useEffect(() => {
     if (!cmd || !isBusy(cmd)) return;
@@ -76,6 +76,7 @@ export function OwnerShell({ children }: { children: ReactNode }) {
 
   const fail = (e: unknown) => setError({ code: e instanceof ApiError ? e.code : 'FAILED' });
   const send = useCallback(async (input: { audio?: Blob; text?: string; replyTo?: string }) => {
+    const before = cmdNow.current?.id;
     setSending(true); setError(null); setSheet(true);
     try {
       const form = new FormData();
@@ -85,7 +86,8 @@ export function OwnerShell({ children }: { children: ReactNode }) {
       if (target) form.set('replyTo', target);
       if (customer.current) form.set('customerId', customer.current);
       receive(await api<Command>('/voice/commands', { method: 'POST', body: form }));
-    } catch (e) { fail(e); } finally { setSending(false); setReplyTo(null); }
+    // If only the reply was lost, the live update has already brought the command.
+    } catch (e) { if (cmdNow.current?.id === before) fail(e); } finally { setSending(false); setReplyTo(null); }
   }, [replyTo, receive]);
   const ask = useCallback<Shell['ask']>(async (type, params, ids) => {
     setSending(true); setError(null); setCmd(null); setSheet(true);
@@ -148,11 +150,11 @@ export function OwnerShell({ children }: { children: ReactNode }) {
     return () => { here = false; stopSpeaking(); };
   }, [words, byVoice]);
   // Quiet: nothing was said, so the window is waiting for a button again.
-  useEffect(() => { if (!rec.recording && !acting && !typing) { const i = setTimeout(() => { if (!rec.recording) setAnswering(null); }, 800); return () => clearTimeout(i); } }, [rec.recording, acting]);   // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { if (!rec.recording && !acting && !typing) { const i = setTimeout(() => { if (!rec.recording) setAnswering(null); }, 800); return () => clearTimeout(i); } }, [rec.recording, acting, typing]);
 
   // A finished command closes the sheet. In the khata, the customer it was about is opened.
   useEffect(() => {
-    if (!sheet || !cmd || rec.recording || sending || !FINISHED.includes(cmd.status)) return;
+    if (!sheet || !cmd || rec.recording || sending || error || !FINISHED.includes(cmd.status)) return;
     setSheet(false);
     refresh();
     if (cmd.status !== 'executed') return;
@@ -160,7 +162,7 @@ export function OwnerShell({ children }: { children: ReactNode }) {
     done(change ? `${t(L, 'giveBack')} ${num(change)}` : undefined);
     const id = cmd.results?.find((r) => r.ref?.customerId)?.ref.customerId;
     if (id && path === '/owner/khata') router.replace(`/owner/khata?customer=${id}`);
-  }, [cmd, sheet, rec.recording, sending, refresh, done, path, router, L]);
+  }, [cmd, sheet, rec.recording, sending, error, refresh, done, path, router, L]);
 
   const latestListen = useRef(listen);
   latestListen.current = listen;

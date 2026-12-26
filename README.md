@@ -1,9 +1,8 @@
 # Kiryana shop app (copied from Awaaz Business)
 
-A business chat app that shop owners run by voice, in **Urdu, Punjabi, Pashto, Sindhi or Saraiki**. All chats are on
-the left and the open chat is on the right. The owner presses one microphone and speaks. The app shows what it
-understood, and nothing happens until the owner confirms. Bills, payments and reminders appear as cards in the
-customer's chat. Customers log in with their phone number to see them and can reply.
+A web app for **one kiryana shop**: selling, khata, online orders, items and closing the day. The owner works by voice or
+with buttons, in **Urdu, Punjabi, Pashto, Sindhi or Saraiki**. Money and stock change only after the owner says or presses
+yes. Customers log in with their phone number to see their khata, order from the shop and write to it.
 
 CSC337 Advanced Web Technologies, semester project.
 
@@ -28,17 +27,17 @@ You need **Docker Desktop** and about 4 GB of free memory. No graphics card is n
 
 To switch between Gemini and mock mode, change `AI_PROVIDER` in `.env` and run `docker compose up -d` again.
 
-### Try these (speak them, or press the small keyboard under the microphone and type them)
+### Try these (speak them, or in mock mode press the small keyboard beside the microphone and type them)
 
 | Sentence | What happens |
 |---|---|
 | نیا گاہک احمد 03211234567 | New customer |
-| احمد نے بارہ ہزار روپے کی سلائی مشین خریدی اور دو ہزار روپے ادا کیے | Bill and payment, one confirmation |
-| احمد کو سلائی مشین کا بل بھیج دو | Asks for the price when it is not known |
-| احمد کو بتا دو کہ آپ کی مشین تیار ہے | Chat message |
-| احمد کو یاد دہانی بھیجو | Payment reminder |
-| اس مہینے کس نے پیسے نہیں دیے | Answer from the database |
-| آج موسم کیسا رہے گا | Refused: not about the shop |
+| دو کلو آلو، ایک چائے، چھ انڈے | Puts the items on the open bill (they must be in the shop's items) |
+| احمد کے کھاتے میں لکھ دو | Writes the open bill in Ahmed's khata, after a yes |
+| آلو اب نوے روپے کلو ہے | New price |
+| گلے سے پانچ سو روپے بجلی کے بل کے لیے نکالے | Cash taken out of the drawer |
+| آج کس سے پیسے لینے ہیں؟ | Who to collect from today |
+| گلے میں سترہ ہزار ایک سو دس روپے ہیں | Closes the day and shows the difference |
 
 To see the customer's side, open a private window, choose گاہک (customer) and log in with `03211234567`. Mock mode
 knows these sentences in all five languages: `api/src/modules/voice/mockSentences.json`.
@@ -49,7 +48,7 @@ One Node.js server (a **modular monolith**) and a Next.js web app.
 
 ```
 api/src/
-  modules/   auth  businesses  customers  products  invoices  payments  reminders  reports
+  modules/   auth  businesses  customers  products  bills  invoices  payments  khata  orders  cash  reminders  reports
              chat        messages and cards between a shop and its customers
              voice       the voice pipeline (below)
              portal      what a customer may see
@@ -75,8 +74,13 @@ Only after **Confirm** does `voice/executor.ts` run the actions, using the same 
 ```powershell
 docker compose up -d mongo redis kafka
 cd api; npm install; npm run typecheck; npm test      # unit, API, tenant isolation, Kafka
-cd ../web; npm install; npx playwright install chromium; npx playwright test   # whole story in a browser (app running, mock mode)
+cd ..; docker compose -f docker-compose.yml -f docker-compose.test.yml up -d --wait   # mock mode, with its own database
+cd web; npm install; npx playwright install chromium; npx playwright test --workers 1
+cd ..; docker compose up -d                           # back to the real shop
 ```
+
+The app allows 30 login requests in 10 minutes. After several browser test runs in a row, wait or restart the API.
+`web/e2e/demo.ts` fills the test database with demo data and takes the pictures. It never runs by itself.
 
 `npm run evaluate` (in `api`) measures real recordings per language: see `api/scripts/evaluate.ts`.
 

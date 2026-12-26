@@ -64,4 +64,5 @@ test('orders: the customer sends one, the owner accepts and delivers it, and the
   await customer.getByRole('button', { name: 'پچھلا آرڈر دوبارہ' }).click();
   await expect(basket.getByRole('alert')).toHaveText('دکان ابھی آرڈر نہیں لے رہی');
   await expect(basket.getByRole('button', { name: 'آرڈر بھیجیں' })).toBeDisabled();
+  await customer.context().close();
 });
