@@ -194,7 +194,13 @@ export async function resolve(validated: ValidatedAction[], overrides: Overrides
           r.product = { name: p.name, isNew: true, unit: p.unit ?? 'piece', price: p.price ?? null, stockQty: p.stockQty ?? 0 };
           break;
         case 'product.update': {
-          if (p.price == null && !p.newName && !p.unit) return { state: 'clarify', clarification: { actionIndex: i, missing: ['price'], invalid: [], question: question(a, 'price', false) } };
+          if (p.price == null && !p.newName && !p.unit && !p.category && !p.expiry) return { state: 'clarify', clarification: { actionIndex: i, missing: ['price'], invalid: [], question: question(a, 'price', false) } };
+          if (p.expiry) p.expiry = dateOf(p.expiry);
+          const x = await prod('productName', p.productName, 'existing') as any;
+          r.product = { id: String(x._id), name: x.name, stockQty: x.stockQty, unit: x.unit, price: x.price ?? null };
+          break;
+        }
+        case 'shopping.set': case 'shopping.remove': {
           const x = await prod('productName', p.productName, 'existing') as any;
           r.product = { id: String(x._id), name: x.name, stockQty: x.stockQty, unit: x.unit, price: x.price ?? null };
           break;

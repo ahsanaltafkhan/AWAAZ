@@ -205,3 +205,11 @@ Newest entries at the bottom. Each entry: date, phase, what was done, decisions,
 * **Voice messages** are tenant records with the audio inside, so the same rules decide who may hear them. Voice commands are still deleted after use.
 * Nine kinds of new spoken sentences in five languages; the catalogue has 37 actions, 19 of them confirmed changes.
 * Tests: API 334/334 in 20 files, browser 2/2 on the production build. Playing and recording a voice message with a real microphone was not tested by hand.
+
+## Phase 5: items
+
+* **Pictures** come from `web/public/products` or from the owner (`photos.ts`). The type is read from the first bytes, the limit is 2 MB, and a random name is given. Photos live in the Docker volume `photo-data`. A photo can be opened by anyone who has its random address, because an `<img>` cannot send a login.
+* **Shopping list** (`shopping.ts`): low and finished items. The amount is last week's sales less what is left, and never under the "low" mark. Only the owner's changes are stored; new stock clears them. "Send to wholesaler" is a `wa.me` link, so the owner sends it.
+* **Starting list**: 22 everyday items in the shop's language without prices.
+* Price and stock always go through the confirmation. Name, kind, picture and expiry date do not.
+* 41 actions, 22 of them confirmed changes. Tests: API 354/354 in 21 files, browser 3/3 on the production build. Three test workers instead of two: 60 s instead of 121 s.

@@ -108,7 +108,7 @@
     },
     "product.update": {
       "kind": "change",
-      "description": "Change a product's price, name or unit",
+      "description": "Change a product's price (\"potatoes are now 90\"), name, unit, kind or expiry date",
       "params": {
         "productName": {
           "kind": "text",
@@ -142,6 +142,55 @@
           ],
           "description": "unit",
           "required": false
+        },
+        "category": {
+          "kind": "enum",
+          "values": [
+            "vegetables",
+            "staples",
+            "dairy",
+            "spices",
+            "cleaning",
+            "other"
+          ],
+          "description": "kind of item",
+          "required": false
+        },
+        "expiry": {
+          "kind": "date",
+          "description": "expiry date, YYYY-MM-DD"
+        }
+      }
+    },
+    "product.starter": {
+      "kind": "change",
+      "description": "Add the common kiryana items to a new shop, without prices",
+      "params": {}
+    },
+    "shopping.set": {
+      "kind": "change",
+      "description": "Write an item on the list of things to buy from the wholesaler",
+      "params": {
+        "productName": {
+          "kind": "text",
+          "description": "product name",
+          "required": true
+        },
+        "qty": {
+          "kind": "qty",
+          "description": "quantity to buy",
+          "required": true
+        }
+      }
+    },
+    "shopping.remove": {
+      "kind": "change",
+      "description": "Take an item off the list of things to buy",
+      "params": {
+        "productName": {
+          "kind": "text",
+          "description": "product name",
+          "required": true
         }
       }
     },
@@ -568,6 +617,11 @@
         }
       }
     },
+    "report.shopping": {
+      "kind": "query",
+      "description": "What should be bought from the wholesaler",
+      "params": {}
+    },
     "product.search": {
       "kind": "query",
       "description": "Find products / check stock of a product",
@@ -704,6 +758,9 @@
                 "khata.opening",
                 "product.create",
                 "product.update",
+                "product.starter",
+                "shopping.set",
+                "shopping.remove",
                 "stock.add",
                 "stock.reduce",
                 "stock.adjust",
@@ -726,6 +783,7 @@
                 "bill.khata",
                 "customer.account",
                 "customer.search",
+                "report.shopping",
                 "product.search",
                 "invoice.search",
                 "invoice.get",
@@ -788,6 +846,20 @@
                   "type": "number"
                 },
                 "productName": {
+                  "type": "string"
+                },
+                "category": {
+                  "type": "string",
+                  "enum": [
+                    "vegetables",
+                    "staples",
+                    "dairy",
+                    "spices",
+                    "cleaning",
+                    "other"
+                  ]
+                },
+                "expiry": {
                   "type": "string"
                 },
                 "qty": {

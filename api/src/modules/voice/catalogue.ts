@@ -7,6 +7,7 @@
 // AI output is data, never code: anything that is not exactly one of these shapes is rejected.
 import { z } from 'zod';
 import * as S from '../../platform/schemas';
+import { CATEGORIES } from '../products/commonItems';
 import { UNITS } from '../products/product.model';
 import { PAYMENT_METHODS } from '../payments/payment.module';
 import { KEYWORDS } from './keywords';
@@ -41,7 +42,10 @@ export const CATALOGUE = {
   'customer.update': { kind: 'change', description: "Change a customer's name or phone, or write the day they promised to pay, their address, or a family member who may buy on their khata", params: { customerName: f.text('current customer name', true), newName: f.text('new name'), phone: f.phone('new mobile number'), promiseDate: f.date('the day they promised to pay, "today", "tomorrow" or YYYY-MM-DD'), address: f.text('address'), familyName: f.text('name of the family member who may buy') } },
   'khata.opening': { kind: 'change', description: 'Write the old balance from the paper khata', params: { customerName: f.text('customer name', true), amount: f.money('old balance in rupees', true) } },
   'product.create': { kind: 'change', description: 'Add a new product', params: { name: f.text('product name', true), unit: f.enumOf(UNITS, 'unit: piece, packet, kg, gram, litre, metre, dozen, box, bag, bottle or suit', true), price: f.money('selling price per unit', true), stockQty: f.qty('opening stock') } },
-  'product.update': { kind: 'change', description: "Change a product's price, name or unit", params: { productName: f.text('current product name', true), price: f.money('new selling price per unit'), newName: f.text('new name'), unit: f.enumOf(UNITS, 'unit') } },
+  'product.update': { kind: 'change', description: "Change a product's price (\"potatoes are now 90\"), name, unit, kind or expiry date", params: { productName: f.text('current product name', true), price: f.money('new selling price per unit'), newName: f.text('new name'), unit: f.enumOf(UNITS, 'unit'), category: f.enumOf(CATEGORIES, 'kind of item'), expiry: f.date('expiry date, YYYY-MM-DD') } },
+  'product.starter': { kind: 'change', description: 'Add the common kiryana items to a new shop, without prices', params: {} },
+  'shopping.set': { kind: 'change', description: 'Write an item on the list of things to buy from the wholesaler', params: { productName: f.text('product name', true), qty: f.qty('quantity to buy', true) } },
+  'shopping.remove': { kind: 'change', description: 'Take an item off the list of things to buy', params: { productName: f.text('product name', true) } },
   'stock.add': { kind: 'change', description: 'Stock came in', params: { productName: f.text('product name', true), qty: f.qty('quantity added', true), unitPrice: f.money('selling price per unit, if said') } },
   'stock.reduce': { kind: 'change', description: 'Stock went out (damaged, used, lost)', params: { productName: f.text('product name', true), qty: f.qty('quantity removed', true), reason: f.text('reason') } },
   'stock.adjust': { kind: 'change', description: 'Set stock to the counted quantity', params: { productName: f.text('product name', true), qty: f.qty('counted quantity now in stock', true) } },
@@ -66,6 +70,7 @@ export const CATALOGUE = {
   // ---- questions (read-only: answered from MongoDB straight away, no confirmation)
   'customer.account': { kind: 'query', description: 'The account of one customer: what they owe, took and paid', params: { customerName: f.text('customer name', true) } },
   'customer.search': { kind: 'query', description: 'Find customers', params: { query: f.text('name to look for') } },
+  'report.shopping': { kind: 'query', description: 'What should be bought from the wholesaler', params: {} },
   'product.search': { kind: 'query', description: 'Find products / check stock of a product', params: { query: f.text('product name') } },
   'invoice.search': { kind: 'query', description: 'List bills', params: { customerName: f.text('customer name'), status: f.enumOf(['unpaid', 'partly_paid', 'paid'], 'bill status') } },
   'invoice.get': { kind: 'query', description: 'Show one bill (by number, or a customer\'s last bill)', params: { invoiceNumber: f.text('bill number like INV-000012'), customerName: f.text('customer name, for their last bill') } },

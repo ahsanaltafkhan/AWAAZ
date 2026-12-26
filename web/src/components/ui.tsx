@@ -2,6 +2,7 @@
 // The small parts every screen is built from. Colours, corners and shadows come from globals.css.
 import { useEffect, useRef, useState, type ButtonHTMLAttributes, type ReactNode } from 'react';
 import { Loader2, Mic, Minus, Plus, Search, Square, type LucideIcon } from 'lucide-react';
+import { API_URL } from '@/lib/api';
 import { num, say, t, type Lang, type Word } from '@/lib/i18n';
 import { useDictation } from '@/lib/dictation';
 
@@ -41,7 +42,7 @@ export function ProductImage({ image, name, size, faded }: { image?: string | nu
   const box = { width: size, height: size };
   if (!image) return <span aria-hidden className="grid shrink-0 place-items-center rounded-full bg-soft leading-none font-semibold text-ink-2" style={{ ...box, fontSize: size * 0.42 }}>{[...name.trim()][0]}</span>;
   // eslint-disable-next-line @next/next/no-img-element -- small ready-made pictures, nothing for Next to optimise
-  return <img alt="" src={`/products/${image}.webp`} width={size} height={size} style={box} className={cx('shrink-0 object-contain', faded && 'opacity-55')} />;
+  return <img alt="" src={image.includes('/') ? `${API_URL}/api/v1/photos/${image}` : `/products/${image}.webp`} width={size} height={size} style={box} className={cx('shrink-0', image.includes('/') ? 'rounded-xl object-cover' : 'object-contain', faded && 'opacity-55')} />;
 }
 
 // ---- money

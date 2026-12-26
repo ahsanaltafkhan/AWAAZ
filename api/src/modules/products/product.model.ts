@@ -14,7 +14,8 @@ const productSchema = new Schema(
     stockQty: { type: Number, default: 0, min: 0 },
     lowStockThreshold: { type: Number, default: 5, min: 0 },
     category: { type: String, enum: CATEGORIES },
-    image: { type: String, maxlength: 80 },     // a picture name from commonItems.ts
+    image: { type: String, maxlength: 80 },     // a picture name from commonItems.ts, or an uploaded photo (photos.ts)
+    expiry: { type: String },                   // 'YYYY-MM-DD', if the owner gave one
   },
   { timestamps: true },
 );

@@ -43,6 +43,8 @@ function actionRows(a: any, L: Lang): Row[] {
   add('reason', p.reason, 'reason');
   if (p.price != null) add('price', <span className="num">{num(p.price)} Rs</span>, 'price');
   if (p.unitPrice != null) add('price', <span className="num">{num(p.unitPrice)} Rs</span>, 'unitPrice');
+  add('category', p.category && t(L, p.category as Word), 'category');
+  add('expiry', p.expiry && dayName(p.expiry, L), 'expiry');
   add('message', p.text, 'text');
   return rows;
 }
@@ -235,6 +237,7 @@ function answerRows(type: string, d: any, L: Lang): [string, React.ReactNode][] 
     case 'report.daily_sales': return [[t(L, 'salesToday'), money(d.salesTotal)], [t(L, 'bills'), money(d.invoiceCount)], [t(L, 'received'), money(d.paymentsReceived)]];
     case 'report.daily_summary': return [[t(L, 'salesToday'), money(d.salesTotal)], [t(L, 'received'), money(d.paymentsReceived)], [t(L, 'dues'), money(d.pendingDuesTotal)], [t(L, 'newCustomers'), money(d.newCustomers)], [t(L, 'lowStock'), d.lowStockItems.join('، ') || money(0)]];
     case 'report.inventory': return d.items.map((p: any) => [p.name, <>{money(p.stockQty)} {unit(p.unit)}</>]);
+    case 'report.shopping': return list.map((x) => [x.name, <>{money(x.qty)} {unit(x.unit)}</>]);
     case 'product.search': return list.map((p) => [p.name, <>{money(p.stockQty)} {unit(p.unit)}</>]);
     case 'customer.search': return list.map((c) => [c.name, <span key="p" className="num">{c.phone?.replace(/^\+92/, '0')}</span>]);
     case 'invoice.search': return list.map((i) => [i.customer?.name ?? i.customerName, <>{money(i.total)} · {t(L, i.status)}</>]);

@@ -31,6 +31,7 @@ const schema = z.object({
   AI_TIMEOUT_MS: z.coerce.number().default(30_000),
   AUDIO_DIR: z.string().default(path.resolve(__dirname, '../../data/audio')),
   SPEECH_DIR: z.string().default(path.resolve(__dirname, '../../data/speech')),   // sentences that were read aloud
+  PHOTO_DIR: z.string().default(path.resolve(__dirname, '../../data/photos')),     // the owner's photos of items
   GEMINI_SPEECH_MODELS: z.string().default('gemini-3.8-flash-tts,gemini-3.8-flash-lite-tts'),
   SPEECH_TIMEOUT_MS: z.coerce.number().default(15_000),
   AUDIO_MAX_BYTES: z.coerce.number().default(2 * 1024 * 1024),

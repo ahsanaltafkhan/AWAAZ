@@ -4,7 +4,7 @@ export default defineConfig({
   test: {
     include: ['tests/**/*.test.ts'],
     setupFiles: ['tests/env.ts', 'tests/setup.ts'],
-    maxWorkers: 2,            // each worker has its own database (tests/env.ts)
+    maxWorkers: 3,            // each worker has its own database (tests/env.ts)
     testTimeout: 20_000,
     hookTimeout: 30_000,
     env: {

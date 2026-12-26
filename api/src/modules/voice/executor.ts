@@ -3,18 +3,20 @@
 import { Invoice } from '../invoices/invoice.model';
 import { createInvoice, applyDiscount, listInvoices, getInvoice } from '../invoices/invoice.service';
 import { createCustomer, updateCustomer, searchCustomers } from '../customers/customer.service';
-import { createProduct, updateProduct, stockAction, searchProducts } from '../products/product.service';
+import { addStarterItems, createProduct, updateProduct, stockAction, searchProducts } from '../products/product.service';
 import { addLine, billTotal, findOpenBill, finishBill, holdBill, lineTotal, reopenBill, setBill, setLine } from '../bills/bill.module';
 import { Product } from '../products/product.model';
+import { setShopping, shoppingList } from '../products/shopping';
+import { Business } from '../businesses/business.model';
+import { getContext } from '../../platform/context';
 import { recordPayment } from '../payments/payment.module';
 import { sendReminder } from '../reminders/reminder.module';
-import { sendMessage } from '../chat/chat.module';
+import { refusePaid, sendMessage } from '../chat/chat.module';
 import * as reports from '../reports/report.service';
 import { AppError } from '../../platform/errors';
 import { normalizeName } from '../../platform/text';
 import { dateOf } from '../../platform/time';
 import { cancelInvoice, cancelPayment, ledger, openKhata } from '../khata/khata.module';
-import { refusePaid } from '../chat/chat.module';
 import type { Message, ResolvedAction } from './resolver';
 
 export interface ActionResult { type: string; ok: boolean; ref?: Record<string, unknown>; error?: { code: string; message: string } }
@@ -28,6 +30,7 @@ export async function answerQueries(actions: ResolvedAction[]) {
     switch (a.type) {
       case 'customer.account': data = await ledger(a.customer!.id!); break;
       case 'customer.search': data = await searchCustomers(p.query ?? undefined, 10); break;
+      case 'report.shopping': data = await shoppingList(); break;
       case 'product.search': data = await searchProducts(p.query ?? undefined, 10); break;
       case 'invoice.search':
         data = p.customerName && !a.customer?.id ? [] : await listInvoices({ customerId: a.customer?.id, status: p.status ?? undefined, limit: 10 });
@@ -115,10 +118,13 @@ export async function executeChanges(actions: ResolvedAction[], voiceCommandId: 
           break;
         }
         case 'product.update': {
-          const x = await updateProduct(a.product!.id!, { ...(p.price != null && { price: p.price }), ...(p.newName && { name: p.newName }), ...(p.unit && { unit: p.unit }) });
+          const x = await updateProduct(a.product!.id!, { ...(p.price != null && { price: p.price }), ...(p.newName && { name: p.newName }), ...(p.unit && { unit: p.unit }), ...(p.category && { category: p.category }), ...(p.expiry && { expiry: p.expiry }) });
           ref = { productId: String(x._id), price: x.price };
           break;
         }
+        case 'product.starter': ref = { added: await addStarterItems((await Business.findById(getContext()!.tenantId).lean())?.language ?? 'ur') }; break;
+        case 'shopping.set': await setShopping(a.product!.id!, p.qty); break;
+        case 'shopping.remove': await setShopping(a.product!.id!, 0); break;
         case 'stock.add': case 'stock.reduce': case 'stock.adjust': {
           const action = a.type.split('.')[1] as 'add' | 'reduce' | 'adjust';
           const x = a.product!.isNew

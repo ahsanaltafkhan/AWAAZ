@@ -12,6 +12,7 @@ import { authRouter } from './modules/auth/auth.routes';
 import { meRouter, businessRouter } from './modules/businesses/business.routes';
 import { customerRouter } from './modules/customers/customer.routes';
 import { productRouter, inventoryRouter } from './modules/products/product.routes';
+import { photoRouter } from './modules/products/photos';
 import { invoiceRouter } from './modules/invoices/invoice.routes';
 import { paymentRouter } from './modules/payments/payment.module';
 import { reminderRouter } from './modules/reminders/reminder.module';
@@ -46,6 +47,7 @@ export function createApp() {
   app.use(metricsRouter);
 
   const v1 = express.Router();
+  v1.use('/photos', photoRouter);   // before the request limit: one page shows many
   v1.use(apiLimiter);
   v1.use('/auth', authLimiter, authRouter);
 

@@ -70,8 +70,9 @@ services:
       CORS_ORIGINS: http://localhost:3000
       AUDIO_DIR: /srv/data/audio
       SPEECH_DIR: /srv/data/speech
+      PHOTO_DIR: /srv/data/photos
       RATE_LIMIT_PER_MIN: "${RATE_LIMIT_PER_MIN:-300}"
-    volumes: [speech-data:/srv/data/speech]
+    volumes: [speech-data:/srv/data/speech, photo-data:/srv/data/photos]
     ports: ["127.0.0.1:4000:4000"]
     depends_on:
       mongo: { condition: service_healthy }
@@ -90,4 +91,5 @@ services:
 volumes:
   mongo-data:
   kafka-data:
+  photo-data:                          # the owner's photos of items
   speech-data:                         # sentences already read aloud, so they are not asked from Google again

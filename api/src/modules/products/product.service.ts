@@ -1,7 +1,10 @@
 import { isValidObjectId, type ClientSession, type Types } from 'mongoose';
 import { Product, InventoryTransaction } from './product.model';
 import { Errors, AppError } from '../../platform/errors';
-import { commonItemFor } from './commonItems';
+import { COMMON_ITEMS, commonItemFor, type Category } from './commonItems';
+import { isOwnPicture } from './photos';
+import { ShoppingEntry } from './shopping';
+import { LANGUAGES, type Language } from '../businesses/business.model';
 import { escapeRegex, normalizeName } from '../../platform/text';
 import { publishDomainEvent } from '../../platform/events';
 import { inTransaction } from '../../platform/tx';
@@ -20,10 +23,12 @@ export async function createProduct(input: { name: string; unit?: Unit; price?: 
   return p!;
 }
 
-export async function updateProduct(id: string, patch: { name?: string; unit?: Unit; price?: number; lowStockThreshold?: number }) {
+export async function updateProduct(id: string, patch: { name?: string; unit?: Unit; price?: number; lowStockThreshold?: number; category?: Category; image?: string; expiry?: string | null }) {
+  if (patch.image && !isOwnPicture(patch.image)) throw Errors.badRequest('Unknown picture');
   const p = isValidObjectId(id) ? await Product.findById(id) : null;
   if (!p) throw Errors.notFound('Product');
-  Object.assign(p, patch);
+  if (patch.name && await Product.exists({ _id: { $ne: p._id }, nameNormalized: normalizeName(patch.name) })) throw Errors.conflict(`Product "${patch.name}" already exists`);
+  Object.assign(p, patch, patch.expiry === null && { expiry: undefined });
   await p.save();
   await publishDomainEvent('product.updated', { productId: id, fields: Object.keys(patch) });
   return p.toObject();
@@ -65,10 +70,23 @@ export async function changeStock(
     if (!exists) throw Errors.notFound('Product');
     throw new AppError(409, 'INSUFFICIENT_STOCK', `Only ${exists.stockQty} ${exists.unit} of ${exists.name} in stock`, { available: exists.stockQty, product: exists.name });
   }
+  if (type === 'add') await ShoppingEntry.deleteOne({ productId: p._id }, { session: opts.session });   // it was bought
   await InventoryTransaction.create([{
     productId: p._id, productName: p.name, type, qtyChange: delta, qtyAfter: p.stockQty, reason: opts.reason, refType: opts.refType, refId: opts.refId,
   }], { session: opts.session });
   return p.toObject();
+}
+
+/** The everyday items of a kiryana shop in the shop's language, without prices. Items the shop already has are left alone. */
+export async function addStarterItems(language: Language, keys?: string[]) {
+  const at = LANGUAGES.indexOf(language), have = new Set((await Product.find({}, { nameNormalized: 1 }).lean()).map((p) => p.nameNormalized));
+  const fresh = COMMON_ITEMS.filter((i) => (!keys || keys.includes(i.key)) && !have.has(normalizeName(i.names[at])));
+  let added = 0;
+  for (const i of fresh) {
+    try { await Product.create({ name: i.names[at], unit: i.unit, category: i.category, image: i.image }); added++; } catch (e) { if ((e as { code?: number }).code !== 11000) throw e; }   // 11000: a second click added it already
+  }
+  if (added) await publishDomainEvent('product.created', { starter: true, added });
+  return added;
 }
 
 /** For a sale the owner wants to finish although the stock says there is too little: takes what is there. Returns what was taken. */

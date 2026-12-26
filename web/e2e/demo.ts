@@ -21,6 +21,7 @@ export async function demoShop(page: Page) {
   await call(page, 'PUT', '/business/name', { name: 'المدینہ کریانہ' });
   const items: Record<string, string> = {}, customers: Record<string, string> = {};
   for (const [name, unit, price, stockQty] of ITEMS) items[name] = (await call(page, 'POST', '/products', { name, unit, price, ...(stockQty && { stockQty }) }))._id;
+  await call(page, 'PATCH', `/products/${items['انڈے']}`, { expiry: new Date(Date.now() + 3 * 86_400_000).toISOString().slice(0, 10) });
   for (const name of ['احمد', 'ثنا', 'بلال', 'عمران']) customers[name] = (await call(page, 'POST', '/customers', { name, phone: `0321${rnd()}` }))._id;
   const sell = (who: string, ...lines: [string, number][]) => call(page, 'POST', '/invoices', { customerId: customers[who], items: lines.map(([n, qty]) => ({ productId: items[n], qty })) });
   await sell('احمد', ['آٹا', 10], ['چاول', 5]);

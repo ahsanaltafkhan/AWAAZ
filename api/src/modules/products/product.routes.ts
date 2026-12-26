@@ -4,6 +4,11 @@ import { parse } from '../../platform/validate';
 import { Errors } from '../../platform/errors';
 import * as S from '../../platform/schemas';
 import { UNITS } from './product.model';
+import { CATEGORIES, COMMON_ITEMS } from './commonItems';
+import { photoUploadRouter } from './photos';
+import { shoppingRouter } from './shopping';
+import { Business, LANGUAGES } from '../businesses/business.model';
+import { getContext } from '../../platform/context';
 import * as svc from './product.service';
 
 export const productCreateSchema = z.object({
@@ -11,6 +16,7 @@ export const productCreateSchema = z.object({
   stockQty: z.number().min(0).max(1_000_000).optional(), lowStockThreshold: z.number().min(0).max(100_000).optional(),
 });
 export const productUpdateSchema = productCreateSchema.omit({ stockQty: true }).partial()
+  .extend({ category: z.enum(CATEGORIES).optional(), image: z.string().max(80).optional(), expiry: S.isoDate.nullish() })
   .refine((v) => Object.keys(v).length > 0, 'Nothing to update');
 export const stockSchema = z.object({
   productId: S.objectId, action: z.enum(['add', 'reduce', 'adjust']),
@@ -23,6 +29,17 @@ productRouter.get('/', async (req, res) => {
   res.json({ items: await svc.searchProducts(q, limit) });
 });
 productRouter.post('/', async (req, res) => { res.status(201).json(await svc.createProduct(parse(productCreateSchema, req.body))); });
+productRouter.use(photoUploadRouter, shoppingRouter);
+// The starting list for a new shop. The owner chooses, and says the prices afterwards.
+const shopLanguage = async () => (await Business.findById(getContext()!.tenantId).lean())?.language ?? 'ur';
+productRouter.get('/starter', async (_req, res) => {
+  const at = LANGUAGES.indexOf(await shopLanguage());
+  res.json({ items: COMMON_ITEMS.map((i) => ({ key: i.key, name: i.names[at], image: i.image ?? null })) });
+});
+productRouter.post('/starter', async (req, res) => {
+  const { keys } = parse(z.object({ keys: z.array(z.string().max(20)).max(100).optional() }).strict(), req.body);
+  res.status(201).json({ added: await svc.addStarterItems(await shopLanguage(), keys) });
+});
 productRouter.get('/best', async (_req, res) => { res.json({ items: await svc.bestSellers() }); });
 productRouter.get('/:id', async (req, res) => {
   const p = await svc.getProduct(req.params.id);

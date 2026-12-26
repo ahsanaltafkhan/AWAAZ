@@ -10,7 +10,7 @@ const csp = [
   "default-src 'self'",
   `script-src 'self' 'unsafe-inline'${dev ? " 'unsafe-eval'" : ''}`,
   "style-src 'self' 'unsafe-inline'",
-  "img-src 'self' data: blob:",
+  `img-src 'self' data: blob: ${api}`,   // photos of items come from the API
   "font-src 'self' data:",
   "media-src 'self' blob:",
   `connect-src 'self' ${api} ${ws}${dev ? ' ws://localhost:3000' : ''}`,

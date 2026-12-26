@@ -606,5 +606,131 @@
     }
    }
   ]
+ },
+ {
+  "say": {
+   "ur": "آلو اب نوے روپے کلو ہے",
+   "pa": "آلو ہُن نوے روپئے کلو اے",
+   "ps": "الو اوس نوي روپۍ کیلو دي",
+   "sd": "پٽاٽا هاڻي نوي رپيا ڪلو آهن",
+   "skr": "آلو ہݨ نوے روپے کلو ہے"
+  },
+  "english": "potatoes are now 90 rupees a kilo",
+  "actions": [
+   {
+    "type": "product.update",
+    "params": {
+     "productName": "آلو",
+     "price": 90
+    }
+   }
+  ]
+ },
+ {
+  "say": {
+   "ur": "چالیس لیٹر دودھ آیا",
+   "pa": "چالی لیٹر دُدھ آیا",
+   "ps": "څلوېښت لیتره شیدې راغلې",
+   "sd": "چاليهه ليٽر کير آيو",
+   "skr": "چالھی لیٹر کھیر آیا"
+  },
+  "english": "40 litres of milk came",
+  "actions": [
+   {
+    "type": "stock.add",
+    "params": {
+     "productName": "دودھ",
+     "qty": 40
+    }
+   }
+  ]
+ },
+ {
+  "say": {
+   "ur": "دودھ کی آخری تاریخ پانچ جنوری ہے",
+   "pa": "دُدھ دی آخری تاریخ پنج جنوری اے",
+   "ps": "د شیدو وروستۍ نېټه پنځم جنوري ده",
+   "sd": "کير جي آخري تاريخ پنج جنوري آهي",
+   "skr": "کھیر دی آخری تاریخ پنج جنوری ہے"
+  },
+  "english": "the milk expires on 5 January",
+  "actions": [
+   {
+    "type": "product.update",
+    "params": {
+     "productName": "دودھ",
+     "expiry": "2099-01-05"
+    }
+   }
+  ]
+ },
+ {
+  "say": {
+   "ur": "عام سامان لکھ لو",
+   "pa": "عام سامان لکھ لوو",
+   "ps": "عام توکي ولیکه",
+   "sd": "عام سامان لکي ڇڏيو",
+   "skr": "عام سامان لکھ گھنو"
+  },
+  "english": "add the common items",
+  "actions": [
+   {
+    "type": "product.starter",
+    "params": {}
+   }
+  ]
+ },
+ {
+  "say": {
+   "ur": "بیس لیٹر دودھ منگوانا ہے",
+   "pa": "ویہہ لیٹر دُدھ منگوانا اے",
+   "ps": "شل لیتره شیدې رانیول دي",
+   "sd": "ويهه ليٽر کير گهرائڻو آهي",
+   "skr": "ویہہ لیٹر کھیر منگواوݨا ہے"
+  },
+  "english": "20 litres of milk must be ordered",
+  "actions": [
+   {
+    "type": "shopping.set",
+    "params": {
+     "productName": "دودھ",
+     "qty": 20
+    }
+   }
+  ]
+ },
+ {
+  "say": {
+   "ur": "دودھ نہیں منگوانا",
+   "pa": "دُدھ نئیں منگوانا",
+   "ps": "شیدې مه رانیسه",
+   "sd": "کير نه گهرائڻو آهي",
+   "skr": "کھیر نہیں منگواوݨا"
+  },
+  "english": "do not order milk",
+  "actions": [
+   {
+    "type": "shopping.remove",
+    "params": {
+     "productName": "دودھ"
+    }
+   }
+  ]
+ },
+ {
+  "say": {
+   "ur": "کیا کیا منگوانا ہے؟",
+   "pa": "کیہہ کیہہ منگوانا اے؟",
+   "ps": "څه څه رانیول دي؟",
+   "sd": "ڇا ڇا گهرائڻو آهي؟",
+   "skr": "کیا کیا منگواوݨا ہے؟"
+  },
+  "english": "what must be ordered?",
+  "actions": [
+   {
+    "type": "report.shopping",
+    "params": {}
+   }
+  ]
  }
 ]
