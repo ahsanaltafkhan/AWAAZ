@@ -258,4 +258,6 @@ Newest entries at the bottom. Each entry: date, phase, what was done, decisions,
 * Demo numbers (`DEMO_PHONES`, `DEMO_CODE`) log in with one fixed code, because no real SMS is sent. 30 tries in 10 minutes. Off unless set.
 * `AI_DAILY_LIMIT` caps the Gemini requests a day for all shops together. Off unless set.
 * Server tests 404 of 404. Browser tests 6 of 6 over HTTPS and 6 of 6 on the normal address.
-* The setup script ran in a clean Ubuntu container with stand-ins for Docker and systemd. It has not run on a real server yet.
+* The setup script ran in a clean Ubuntu container with stand-ins for Docker and systemd. It then ran on a real AWS server
+  (Mumbai, `c7i-flex.large`, Ubuntu 24.04) without changes: website, certificate, live connection, closed database ports and Gemini
+  were checked there. Logging in and a real microphone were not tried online.

@@ -22,7 +22,7 @@ In PowerShell, with your own file and the server's public IP:
 
 Then on the server:
 
-    git clone -b kiryana https://github.com/ahsanaltafkhan/AWAAZ.git kiryana
+    git clone https://github.com/ahsanaltafkhan/AWAAZ.git kiryana
     cd kiryana
     sudo bash deploy/server.sh
 
