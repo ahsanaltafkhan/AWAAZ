@@ -20,14 +20,18 @@ export async function getCustomer(id: string) {
   return Customer.findById(id).lean();
 }
 
-export async function updateCustomer(id: string, patch: { name?: string; phone?: string; notes?: string }) {
+export async function updateCustomer(id: string, patch: { name?: string; phone?: string; notes?: string; promiseDate?: string | null; address?: string; family?: string[]; addFamily?: string }) {
   if (!isValidObjectId(id)) throw Errors.notFound('Customer');
   const c = await Customer.findById(id);
   if (!c) throw Errors.notFound('Customer');
-  Object.assign(c, patch);
+  const { addFamily, promiseDate, ...rest } = patch;
+  Object.assign(c, rest);
+  if (promiseDate !== undefined) c.promiseDate = promiseDate ?? undefined;
+  if (addFamily && !c.family.some((n) => normalizeName(n) === normalizeName(addFamily))) c.family.push(addFamily);
+  if (c.family.length > 12) throw Errors.badRequest('At most 12 family members');
   await c.save();
   // The phone number is how a customer sees their records, so a new number must be put on the old records too.
-  if (patch.phone) for (const m of ['Invoice', 'Payment', 'Reminder', 'Message']) await model(m).updateMany({ customerId: c._id }, { customerPhone: patch.phone });
+  if (patch.phone) for (const m of ['Invoice', 'Payment', 'Reminder', 'Message', 'VoiceClip', 'Cancellation']) await model(m).updateMany({ customerId: c._id }, { customerPhone: patch.phone });
   return c.toObject();
 }
 

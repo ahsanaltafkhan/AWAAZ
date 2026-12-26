@@ -8,9 +8,10 @@ import { getContext } from '../../platform/context';
 import { AppError, Errors } from '../../platform/errors';
 import { publishDomainEvent } from '../../platform/events';
 import { inTransaction } from '../../platform/tx';
+import { spendCredit } from '../khata/credit';
 
 export interface InvoiceLineInput { productId?: string; name?: string; qty: number; unitPrice?: number }
-export interface InvoiceInput { customerId: string; items: InvoiceLineInput[]; discount?: number; date?: Date; notes?: string; voiceCommandId?: string; allowShort?: boolean }
+export interface InvoiceInput { customerId: string; items: InvoiceLineInput[]; discount?: number; date?: Date; notes?: string; takenBy?: string; voiceCommandId?: string; allowShort?: boolean }
 
 const tenantOid = () => new Types.ObjectId(getContext()!.tenantId);
 
@@ -40,7 +41,7 @@ export async function createInvoice(input: InvoiceInput) {
 
 export interface SaleLine { productId?: Types.ObjectId; name: string; qty: number; unitPrice: number; lineTotal: number }
 export interface Sale {
-  customer: { _id: Types.ObjectId; name: string; phone?: string | null } | null; lines: SaleLine[]; discount?: number; date?: Date; notes?: string; voiceCommandId?: string;
+  customer: { _id: Types.ObjectId; name: string; phone?: string | null } | null; lines: SaleLine[]; discount?: number; date?: Date; notes?: string; takenBy?: string; voiceCommandId?: string;
   cash?: boolean;         // paid in full at the counter
   allowShort?: boolean;   // sell more than the stock says: the stock then goes to zero, never below
 }
@@ -64,9 +65,10 @@ export async function writeInvoice(session: ClientSession, sale: Sale) {
   const [inv] = await Invoice.create([{
     _id, invoiceNumber, customerId: customer?._id, customerName: customer?.name, customerPhone: customer?.phone, businessName: biz!.name,
     items, subtotal, discount, total, paid, balance: total - paid, cashPaid: paid, status: statusFor(total, paid),
-    date: sale.date ?? new Date(), notes: sale.notes, voiceCommandId: sale.voiceCommandId,
+    date: sale.date ?? new Date(), notes: sale.notes, takenBy: sale.takenBy, voiceCommandId: sale.voiceCommandId,
   }], { session });
-  return inv.toObject();
+  if (!customer || sale.cash || !(await spendCredit(session, customer._id))) return inv.toObject();
+  return (await Invoice.findById(_id).session(session).lean())!;   // paid from money the customer had left
 }
 /** After the transaction: tells the chat, the audit log, the cache and the open screens. */
 export const announceInvoice = (inv: { _id: Types.ObjectId; invoiceNumber: string; customerId?: Types.ObjectId | null; customerPhone?: string | null; total: number; items: { name: string; qty: number }[] }) =>

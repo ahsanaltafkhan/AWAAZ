@@ -4,6 +4,7 @@ import { GoogleGenAI, type Part } from '@google/genai';
 import { config } from '../../config';
 import { AppError } from '../../platform/errors';
 import { logger } from '../../platform/logger';
+import { pktDate } from '../../platform/time';
 import type { Language } from '../businesses/business.model';
 import { catalogueText, intentJsonSchema } from './catalogue';
 import type { AiClient } from './aiClient';
@@ -69,6 +70,8 @@ Rules:
 - For a sale, set paid only when the owner said it is paid (ادا ہو گیا, paid now) or to be paid later (بعد میں, later, unpaid). If the owner did not say, leave paid out so the app asks.
 - A sale that names no item (for example "send Hasan a bill of 1000"): use invoice.create with items as an empty list []. Never answer unsupported for that.
 - Items listed without any customer name go to bill.add. Items for a named customer are invoice.create. "Write it in Ahmed's khata" without items is bill.khata.
+- Today is ${pktDate()} in Pakistan. A promised day is always in the future: "on the fifth" is the next fifth, as YYYY-MM-DD.
+- For a cancelled bill or payment, reason is the owner's own words; if no reason was said, leave it out.
 - If the owner says only "him", "her", "this customer" or gives no name, leave customerName out.
 - Write phone numbers as digits only, for example 03001234567.
 - Never guess. If something was not said, leave that field out. If the owner gives a bill amount ("1000 ka bill") and no quantity, put the amount in the invoice.create amount field and leave qty out of the item. Never invent qty 1 for that. Quantities may be decimals (0.5, 0.8, 1.25). "ek", "one" or "a" means 1.

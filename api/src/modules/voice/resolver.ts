@@ -6,7 +6,10 @@
 //   otherwise                 -> resolved actions for the confirmation card (or an answer, for questions)
 //
 // Everything here only reads. Nothing is written before the owner confirms.
-import { Types } from 'mongoose';
+import { dueOf } from '../khata/credit';
+import { openClaim } from '../chat/claims';
+import { Payment } from '../payments/payment.module';
+import { dateOf } from '../../platform/time';
 import { type ActionKind, type ActionType, type ValidatedAction } from './catalogue';
 import { Customer } from '../customers/customer.model';
 import { findByName, findBySound } from '../customers/customer.service';
@@ -30,6 +33,7 @@ export interface ResolvedAction {
   bill?: { id: string; given: number | null };   // the open bill this action finishes
   lineId?: string;                               // the line of the open bill this action changes
   invoice?: { id: string; number: string; balance: number };
+  entry?: { id: string };                        // the bill, payment or request this action cancels or answers
 }
 export interface ChoiceOption { id: string; label: string; detail?: string }
 export type Resolution =
@@ -75,6 +79,7 @@ function question(a: ValidatedAction, path: string, invalid: boolean): Message {
     case 'qty': return { code: 'ASK_QTY', text: `How many ${product}?`, vars: { product } };
     case 'text': return { code: 'ASK_MESSAGE', text: 'What should the message say?' };
     case 'items': return { code: 'ASK_ITEMS', text: 'What was bought?' };
+    case 'reason': return { code: 'ASK_REASON', text: 'Why?' };
     case 'phone': return { code: 'ASK_PHONE', text: 'What is the phone number?' };
     case 'newName': return { code: 'ASK_WHAT_TO_CHANGE', text: 'What should be changed?' };
     default: return { code: 'ASK_DETAIL', text: `Please tell me the ${FIELD_LABEL[field] ?? field}.`, vars: { field } };
@@ -82,13 +87,6 @@ function question(a: ValidatedAction, path: string, invalid: boolean): Message {
 }
 
 // ------------------------------------------------------------------ lookups
-async function dueOf(customerId: string) {
-  const [r] = await Invoice.aggregate([
-    { $match: { customerId: new Types.ObjectId(customerId), balance: { $gt: 0 } } },
-    { $group: { _id: null, due: { $sum: '$balance' } } },
-  ]);
-  return r?.due ?? 0;
-}
 const customerOption = async (c: { _id: unknown; name: string; phone?: string | null }) => {
   const due = await dueOf(String(c._id));
   return { id: String(c._id), label: c.name, detail: [c.phone ? `…${c.phone.slice(-4)}` : null, due ? `owes Rs ${due}` : null].filter(Boolean).join(' · ') || undefined };
@@ -184,7 +182,11 @@ export async function resolve(validated: ValidatedAction[], overrides: Overrides
           break;
         }
         case 'customer.update':
-          if (!p.newName && !p.phone) return { state: 'clarify', clarification: { actionIndex: i, missing: ['newName'], invalid: [], question: question(a, 'newName', false) } };
+          if (!p.newName && !p.phone && !p.promiseDate && !p.address && !p.familyName) return { state: 'clarify', clarification: { actionIndex: i, missing: ['newName'], invalid: [], question: question(a, 'newName', false) } };
+          if (p.promiseDate) {
+            p.promiseDate = dateOf(p.promiseDate);
+            if (p.promiseDate < dateOf('today')) throw new Stop({ state: 'reject', message: { code: 'PROMISE_PAST', text: 'That day has already passed.' } });
+          }
           r.customer = await cust('customerName', p.customerName, 'existing');
           break;
         case 'product.create':
@@ -272,6 +274,40 @@ export async function resolve(validated: ValidatedAction[], overrides: Overrides
           }
           break;
         }
+        case 'khata.opening':
+          r.customer = await cust('customerName', p.customerName, 'sale');
+          if (r.customer.id && (await Customer.findById(r.customer.id).lean())?.openingId) throw new Stop({ state: 'reject', message: { code: 'OPENING_EXISTS', text: `The old balance of ${r.customer.name} is already written.`, vars: { name: r.customer.name } } });
+          break;
+        case 'claim.accept': case 'claim.refuse': {
+          r.customer = await cust('customerName', p.customerName, 'existing');
+          const claim = await openClaim(r.customer.id, ov('entry'));
+          if (!claim) throw new Stop({ state: 'reject', message: { code: 'NO_CLAIM', text: `${r.customer.name} has no open request.`, vars: { name: r.customer.name } } });
+          r.entry = { id: String(claim._id) };
+          r.total = claim.amount!;
+          const due = await dueOf(r.customer.id!);
+          if (a.type === 'claim.accept' && r.total > due) throw new Stop({ state: 'reject', message: { code: due > 0 ? 'OVERPAYMENT' : 'NO_DUES', text: `${r.customer.name} owes only Rs ${due}.`, vars: { name: r.customer.name, due } } });
+          break;
+        }
+        case 'invoice.cancel': case 'payment.cancel': {
+          // The entry the owner pressed, the bill with this number, or the last one (of this customer).
+          if (p.customerName) r.customer = await cust('customerName', p.customerName, 'existing');
+          const of = r.customer?.id && { customerId: r.customer.id }, entry = ov('entry');
+          const found = a.type === 'invoice.cancel'
+            ? await Invoice.findOne({ status: { $ne: 'cancelled' }, ...(entry ? { _id: entry } : p.invoiceNumber ? { invoiceNumber: String(p.invoiceNumber).toUpperCase(), ...of } : { opening: { $ne: true }, ...of }) }).sort({ createdAt: -1 }).lean()
+            : await Payment.findOne({ cancelledAt: null, ...(entry ? { _id: entry } : { ...of, ...(p.amount && { amount: p.amount }) }) }).sort({ createdAt: -1 }).lean();
+          if (!found) throw new Stop({ state: 'reject', message: { code: 'NOTHING_TO_CANCEL', text: 'There is no such entry to cancel.' } });
+          r.entry = { id: String(found._id) };
+          if (found.customerId) r.customer = { id: String(found.customerId), name: found.customerName ?? '' };
+          if ('items' in found) {
+            r.invoice = { id: String(found._id), number: found.invoiceNumber, balance: found.balance };
+            r.items = found.items.map((l) => ({ name: l.name, qty: l.qty, unitPrice: l.unitPrice, lineTotal: l.lineTotal }));
+            r.total = found.total;
+          } else r.total = found.amount;
+          break;
+        }
+        case 'customer.account':
+          r.customer = await cust('customerName', p.customerName, 'existing');
+          break;
         case 'message.send':
           r.customer = await cust('customerName', p.customerName, 'existing');
           break;

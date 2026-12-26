@@ -44,7 +44,8 @@ async function refresh(): Promise<boolean> {
   return refreshing;
 }
 
-export async function api<T = any>(path: string, init: RequestInit & { json?: unknown } = {}, retry = true): Promise<T> {
+type Init = RequestInit & { json?: unknown };
+async function send(path: string, init: Init, retry = true): Promise<Response> {
   const s = loadSession();
   const headers: Record<string, string> = { ...(init.headers as Record<string, string>) };
   if (s) headers.Authorization = `Bearer ${s.accessToken}`;
@@ -56,11 +57,14 @@ export async function api<T = any>(path: string, init: RequestInit & { json?: un
   } catch {
     throw new ApiError(0, 'NETWORK', 'The server is not reachable');
   }
-  if (r.status === 401 && retry && s && (await refresh())) return api<T>(path, init, false);
+  if (r.status === 401 && retry && s && (await refresh())) return send(path, init, false);
+  if (r.ok) return r;
   const data = await r.json().catch(() => ({}));
-  if (!r.ok) throw new ApiError(r.status, data?.error?.code ?? 'ERROR', data?.error?.message ?? r.statusText, data?.error?.details);
-  return data as T;
+  throw new ApiError(r.status, data?.error?.code ?? 'ERROR', data?.error?.message ?? r.statusText, data?.error?.details);
 }
+export const api = async <T = any>(path: string, init: Init = {}): Promise<T> => (await send(path, init)).json().catch(() => ({}));
+/** A file from the API, such as a recording. */
+export const apiBlob = async (path: string, init: Init = {}) => (await send(path, init)).blob();
 
 export async function logout() {
   const s = loadSession();

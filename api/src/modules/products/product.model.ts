@@ -34,7 +34,7 @@ const invTxSchema = new Schema(
   {
     productId: { type: Schema.Types.ObjectId, ref: 'Product', required: true },
     productName: { type: String, required: true },
-    type: { type: String, enum: ['add', 'reduce', 'adjust', 'sale'], required: true },
+    type: { type: String, enum: ['add', 'reduce', 'adjust', 'sale', 'return'], required: true },
     qtyChange: { type: Number, required: true },  // signed
     qtyAfter: { type: Number, required: true },
     reason: { type: String, maxlength: 200 },

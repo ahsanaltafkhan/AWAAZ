@@ -2,7 +2,7 @@
 // Reads a sentence of the screen aloud. The server makes the audio (POST /voice/speak). Only one sentence plays
 // at a time, and if there is no sound for any reason the screen simply goes on without it.
 import { isValidElement, useSyncExternalStore, type ReactNode } from 'react';
-import { API_URL, api, loadSession } from './api';
+import { apiBlob } from './api';
 
 let playing: string | null = null, audio: HTMLAudioElement | null = null, turn = 0;
 const listeners = new Set<() => void>();
@@ -15,7 +15,7 @@ export async function speak(text: string): Promise<boolean> {
   const mine = turn;
   let url = '';
   try {
-    const wav = await speech(text);
+    const wav = await apiBlob('/voice/speak', { method: 'POST', json: { text } });
     if (mine !== turn) return false;
     url = URL.createObjectURL(wav);
     audio = new Audio(url);
@@ -24,12 +24,6 @@ export async function speak(text: string): Promise<boolean> {
     set(text);
     return await ended;
   } catch { return false; } finally { if (url) URL.revokeObjectURL(url); if (mine === turn && playing) set(null); }
-}
-async function speech(text: string): Promise<Blob> {
-  await api('/me');   // renews the login if it has run out
-  const r = await fetch(`${API_URL}/api/v1/voice/speak`, { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${loadSession()?.accessToken}` }, body: JSON.stringify({ text }) });
-  if (!r.ok) throw new Error('no speech');
-  return r.blob();
 }
 /** The sentence being read now, or null. */
 export const useSpeaking = () => useSyncExternalStore((l) => { listeners.add(l); return () => { listeners.delete(l); }; }, () => playing, () => null);

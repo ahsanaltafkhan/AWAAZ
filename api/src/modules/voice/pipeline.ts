@@ -107,14 +107,14 @@ export async function decide(cmd: any) {
 
 // Actions that act on one customer. When the owner has a customer's chat open and did not say a name,
 // that customer is used. Other questions and reports are never touched.
-const NEEDS_CUSTOMER = new Set(['invoice.create', 'invoice.discount', 'payment.record', 'reminder.send', 'message.send', 'customer.update', 'bill.khata']);
+const NEEDS_CUSTOMER = new Set(['invoice.create', 'invoice.discount', 'payment.record', 'reminder.send', 'message.send', 'customer.update', 'bill.khata', 'khata.opening', 'claim.accept', 'claim.refuse', 'customer.account']);
 async function fillChatCustomer(actions: ValidatedAction[], chatCustomerId: unknown) {
   if (!chatCustomerId) return;
   const customer = await Customer.findById(chatCustomerId).lean();
   if (!customer) return;
   for (const a of actions) {
     const needsName = NEEDS_CUSTOMER.has(a.type) && a.missing.includes('customerName');
-    const lastBill = a.type === 'invoice.get' && !a.params.customerName && !a.params.invoiceNumber;
+    const lastBill = ['invoice.get', 'invoice.cancel', 'payment.cancel'].includes(a.type) && !a.params.customerName && !a.params.invoiceNumber;
     if (needsName || lastBill) {
       a.params.customerName = customer.name;
       a.missing = a.missing.filter((m) => m !== 'customerName');

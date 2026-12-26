@@ -195,3 +195,13 @@ Newest entries at the bottom. Each entry: date, phase, what was done, decisions,
 * `POST /voice/commands/:id/answer`: a spoken yes or no is decided by a fixed word list (`yesNo.ts`), not by AI. Any other word makes it unclear and it is asked again. With `part` only that row changes (`sayAgain.ts`): the AI reads the words, but only that one value is taken.
 * `speak.ts`: Gemini speech (`gemini-3.8-flash-tts`, then `-lite-tts`), audio kept in the Docker volume `speech-data` (at most 500 sentences). Google's language list has Punjabi, Southern Pashto and Sindhi, but not Urdu or Saraiki. A test on 26 Dec 2026 with the real key, one sentence per language, listened to by the transcriber: Urdu word for word; Punjabi, Sindhi and Saraiki kept the amount (Sindhi lost the name); Pashto lost the amount. A Pashto speaker must listen to it.
 * The amount and rows are always on the screen, and the screen works without sound.
+
+## Phase 4: the khata
+
+* **One account, summed by the server** (`khata.module.ts`): bills, payments and cancelling entries in one list with a running balance, one month at a time.
+* **Cancelling never edits or deletes.** A `cancellations` record (one per entry, unique index) sits beside the original. A cancelled bill returns only the stock it really took (`stockTaken`), and money already paid on it moves to the customer's other bills. What is left waits in `payment.left` and pays the next bill (`credit.ts`).
+* **Old balance** is an opening entry: owed and paid first, but not a sale and without stock. One per customer.
+* **"I paid" is a request** (`claims.ts`). The balance changes only when the owner accepts and confirms. The request closes in the same transaction as the payment, so it cannot be paid twice.
+* **Voice messages** are tenant records with the audio inside, so the same rules decide who may hear them. Voice commands are still deleted after use.
+* Nine kinds of new spoken sentences in five languages; the catalogue has 37 actions, 19 of them confirmed changes.
+* Tests: API 334/334 in 20 files, browser 2/2 on the production build. Playing and recording a voice message with a real microphone was not tested by hand.

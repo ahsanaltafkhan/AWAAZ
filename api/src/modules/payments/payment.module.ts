@@ -10,6 +10,7 @@ import { Customer } from '../customers/customer.model';
 import { AppError, Errors } from '../../platform/errors';
 import { publishDomainEvent } from '../../platform/events';
 import { inTransaction } from '../../platform/tx';
+import { closeClaim } from '../chat/claims';
 import { parse } from '../../platform/validate';
 import * as S from '../../platform/schemas';
 
@@ -24,6 +25,8 @@ const paymentSchema = new Schema(
     amount: { type: Number, required: true, min: 1 },
     method: { type: String, enum: PAYMENT_METHODS, default: 'cash' },
     allocations: [{ _id: false, invoiceId: Schema.Types.ObjectId, invoiceNumber: String, amount: Number }],
+    left: { type: Number, default: 0, min: 0 },   // not used for any bill (its bill was cancelled); goes to the next bill
+    cancelledAt: { type: Date },
     receivedAt: { type: Date, required: true, default: () => new Date() },
     note: { type: String, maxlength: 200 },
     voiceCommandId: { type: Schema.Types.ObjectId },
@@ -36,11 +39,12 @@ paymentSchema.index({ tenantId: 1, customerId: 1, receivedAt: -1 });
 paymentSchema.index({ customerPhone: 1, receivedAt: -1 });
 export const Payment = model('Payment', paymentSchema);
 
-export async function recordPayment(input: { customerId: string; amount: number; invoiceId?: string; method?: (typeof PAYMENT_METHODS)[number]; note?: string; voiceCommandId?: string }) {
+export async function recordPayment(input: { customerId: string; amount: number; invoiceId?: string; method?: (typeof PAYMENT_METHODS)[number]; note?: string; voiceCommandId?: string; claimId?: string }) {
   const customer = isValidObjectId(input.customerId) ? await Customer.findById(input.customerId).lean() : null;
   if (!customer) throw Errors.notFound('Customer');
 
   const payment = await inTransaction(async (session) => {
+    await closeClaim(session, input);
     const invoices = input.invoiceId
       ? await Invoice.find({ _id: input.invoiceId, customerId: customer._id, balance: { $gt: 0 } }).session(session)
       : await Invoice.find({ customerId: customer._id, balance: { $gt: 0 } }).sort({ date: 1 }).session(session);

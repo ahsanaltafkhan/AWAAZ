@@ -54,7 +54,7 @@ export async function findProductByName(name: string) {
  * update, so two concurrent sales cannot both take the last item). Writes an inventory transaction.
  */
 export async function changeStock(
-  productId: Types.ObjectId | string, delta: number, type: 'add' | 'reduce' | 'adjust' | 'sale',
+  productId: Types.ObjectId | string, delta: number, type: 'add' | 'reduce' | 'adjust' | 'sale' | 'return',
   opts: { reason?: string; refType?: 'invoice'; refId?: Types.ObjectId; session?: ClientSession } = {},
 ) {
   const filter: Record<string, unknown> = { _id: productId };

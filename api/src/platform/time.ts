@@ -6,6 +6,10 @@ export function pktDate(d = new Date()): string {
   return new Date(d.getTime() + PKT_OFFSET_MS).toISOString().slice(0, 10);
 }
 
+const DAYS: Record<string, number> = { yesterday: -1, today: 0, tomorrow: 1 };
+/** 'today', 'yesterday', 'tomorrow' or nothing (today) as 'YYYY-MM-DD'; a date stays as it is. */
+export const dateOf = (d?: string | null) => { const n = DAYS[d ?? 'today']; return n === undefined ? d! : pktDate(new Date(Date.now() + n * 86_400_000)); };
+
 /** [start, end) of a Pakistan calendar day as UTC instants. */
 export function dayRange(date = pktDate()): { start: Date; end: Date } {
   const start = new Date(new Date(`${date}T00:00:00.000Z`).getTime() - PKT_OFFSET_MS);

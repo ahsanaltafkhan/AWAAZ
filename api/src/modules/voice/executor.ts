@@ -12,12 +12,12 @@ import { sendMessage } from '../chat/chat.module';
 import * as reports from '../reports/report.service';
 import { AppError } from '../../platform/errors';
 import { normalizeName } from '../../platform/text';
-import { pktDate } from '../../platform/time';
+import { dateOf } from '../../platform/time';
+import { cancelInvoice, cancelPayment, ledger, openKhata } from '../khata/khata.module';
+import { refusePaid } from '../chat/chat.module';
 import type { Message, ResolvedAction } from './resolver';
 
 export interface ActionResult { type: string; ok: boolean; ref?: Record<string, unknown>; error?: { code: string; message: string } }
-
-const dateOf = (d?: string | null) => (!d || d === 'today' ? pktDate() : d === 'yesterday' ? pktDate(new Date(Date.now() - 86_400_000)) : d);
 
 /** Read-only questions: answered straight away from MongoDB. */
 export async function answerQueries(actions: ResolvedAction[]) {
@@ -26,6 +26,7 @@ export async function answerQueries(actions: ResolvedAction[]) {
     const p = a.params;
     let data: unknown;
     switch (a.type) {
+      case 'customer.account': data = await ledger(a.customer!.id!); break;
       case 'customer.search': data = await searchCustomers(p.query ?? undefined, 10); break;
       case 'product.search': data = await searchProducts(p.query ?? undefined, 10); break;
       case 'invoice.search':
@@ -104,7 +105,7 @@ export async function executeChanges(actions: ResolvedAction[], voiceCommandId: 
           break;
         }
         case 'customer.update': {
-          const c = await updateCustomer(a.customer!.id!, { ...(p.newName && { name: p.newName }), ...(p.phone && { phone: p.phone }) });
+          const c = await updateCustomer(a.customer!.id!, { ...(p.newName && { name: p.newName }), ...(p.phone && { phone: p.phone }), ...(p.promiseDate && { promiseDate: p.promiseDate }), ...(p.address && { address: p.address }), ...(p.familyName && { addFamily: p.familyName }) });
           ref = { customerId: String(c._id), name: c.name };
           break;
         }
@@ -128,7 +129,7 @@ export async function executeChanges(actions: ResolvedAction[], voiceCommandId: 
         }
         case 'invoice.create': {
           const inv = await createInvoice({
-            customerId: await customerId(a), voiceCommandId, allowShort: true,
+            customerId: await customerId(a), voiceCommandId, allowShort: true, takenBy: p.takenBy,
             items: a.items!.map((it) => (it.productId ? { productId: it.productId, qty: it.qty, unitPrice: it.unitPrice ?? undefined } : { name: it.name, qty: it.qty, unitPrice: it.unitPrice ?? undefined })),
           });
           if (p.paid === 'paid') await recordPayment({ customerId: String(inv.customerId), amount: inv.total, invoiceId: String(inv._id), voiceCommandId });
@@ -138,7 +139,7 @@ export async function executeChanges(actions: ResolvedAction[], voiceCommandId: 
         }
         case 'bill.cash': case 'bill.khata': {
           const { invoice: inv, change } = await finishBill({
-            billId: a.bill!.id, expectedTotal: a.total, voiceCommandId, ...(a.type === 'bill.cash' ? { to: 'cash' } : { to: 'khata', customerId: await customerId(a) }),
+            billId: a.bill!.id, expectedTotal: a.total, voiceCommandId, ...(a.type === 'bill.cash' ? { to: 'cash' } : { to: 'khata', customerId: await customerId(a), takenBy: p.takenBy }),
           });
           ref = { invoiceId: String(inv._id), invoiceNumber: inv.invoiceNumber, total: inv.total, status: inv.status, change };
           break;
@@ -153,6 +154,11 @@ export async function executeChanges(actions: ResolvedAction[], voiceCommandId: 
           ref = { paymentId: String(pay._id), allocations: pay.allocations };
           break;
         }
+        case 'khata.opening': ref = { invoiceId: String((await openKhata({ customerId: await customerId(a), amount: p.amount, voiceCommandId }))._id) }; break;
+        case 'claim.accept': ref = { paymentId: String((await recordPayment({ customerId: a.customer!.id!, amount: a.total!, claimId: a.entry!.id, voiceCommandId }))._id) }; break;
+        case 'claim.refuse': await refusePaid(a.entry!.id); break;
+        case 'invoice.cancel': ref = { cancellationId: String((await cancelInvoice({ id: a.entry!.id, reason: p.reason, voiceCommandId }))._id) }; break;
+        case 'payment.cancel': ref = { cancellationId: String((await cancelPayment({ id: a.entry!.id, reason: p.reason, voiceCommandId }))._id) }; break;
         case 'reminder.send': {
           const r = await sendReminder({ customerId: await customerId(a), voiceCommandId });
           ref = { reminderId: String(r._id), amountDue: r.amountDue };

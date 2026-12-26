@@ -18,7 +18,7 @@
     },
     "customer.update": {
       "kind": "change",
-      "description": "Change a customer's name or phone",
+      "description": "Change a customer's name or phone, or write the day they promised to pay, their address, or a family member who may buy on their khata",
       "params": {
         "customerName": {
           "kind": "text",
@@ -34,6 +34,36 @@
           "kind": "phone",
           "description": "new mobile number",
           "required": false
+        },
+        "promiseDate": {
+          "kind": "date",
+          "description": "the day they promised to pay, \"today\", \"tomorrow\" or YYYY-MM-DD"
+        },
+        "address": {
+          "kind": "text",
+          "description": "address",
+          "required": false
+        },
+        "familyName": {
+          "kind": "text",
+          "description": "name of the family member who may buy",
+          "required": false
+        }
+      }
+    },
+    "khata.opening": {
+      "kind": "change",
+      "description": "Write the old balance from the paper khata",
+      "params": {
+        "customerName": {
+          "kind": "text",
+          "description": "customer name",
+          "required": true
+        },
+        "amount": {
+          "kind": "money",
+          "description": "old balance in rupees",
+          "required": true
         }
       }
     },
@@ -235,6 +265,11 @@
           ],
           "description": "paid now (paid) or to be paid later (unpaid)",
           "required": true
+        },
+        "takenBy": {
+          "kind": "text",
+          "description": "family member who took the items, if said (\"Ali took it\")",
+          "required": false
         }
       }
     },
@@ -284,6 +319,70 @@
           ],
           "description": "how they paid",
           "required": false
+        }
+      }
+    },
+    "invoice.cancel": {
+      "kind": "change",
+      "description": "Cancel a bill that was written by mistake or whose items came back",
+      "params": {
+        "customerName": {
+          "kind": "text",
+          "description": "customer name",
+          "required": false
+        },
+        "invoiceNumber": {
+          "kind": "text",
+          "description": "bill number like INV-000012, if said",
+          "required": false
+        },
+        "reason": {
+          "kind": "text",
+          "description": "why, in the owner's words",
+          "required": true
+        }
+      }
+    },
+    "payment.cancel": {
+      "kind": "change",
+      "description": "Cancel a payment that was written by mistake",
+      "params": {
+        "customerName": {
+          "kind": "text",
+          "description": "customer name",
+          "required": false
+        },
+        "amount": {
+          "kind": "money",
+          "description": "amount of that payment, if said",
+          "required": false
+        },
+        "reason": {
+          "kind": "text",
+          "description": "why, in the owner's words",
+          "required": true
+        }
+      }
+    },
+    "claim.accept": {
+      "kind": "change",
+      "description": "Accept a customer's \"I paid\" request: the money really came",
+      "params": {
+        "customerName": {
+          "kind": "text",
+          "description": "customer name",
+          "required": true
+        }
+      }
+    },
+    "claim.refuse": {
+      "kind": "change",
+      "description": "Refuse a customer's \"I paid\" request: the money did not come",
+      "params": {
+        "customerName": {
+          "kind": "text",
+          "description": "customer name",
+          "required": true
         }
       }
     },
@@ -439,6 +538,22 @@
           "kind": "text",
           "description": "customer name",
           "required": true
+        },
+        "takenBy": {
+          "kind": "text",
+          "description": "family member who took the items, if said (\"Ali took it\")",
+          "required": false
+        }
+      }
+    },
+    "customer.account": {
+      "kind": "query",
+      "description": "The account of one customer: what they owe, took and paid",
+      "params": {
+        "customerName": {
+          "kind": "text",
+          "description": "customer name",
+          "required": true
         }
       }
     },
@@ -586,6 +701,7 @@
               "enum": [
                 "customer.create",
                 "customer.update",
+                "khata.opening",
                 "product.create",
                 "product.update",
                 "stock.add",
@@ -594,6 +710,10 @@
                 "invoice.create",
                 "invoice.discount",
                 "payment.record",
+                "invoice.cancel",
+                "payment.cancel",
+                "claim.accept",
+                "claim.refuse",
                 "message.send",
                 "reminder.send",
                 "bill.add",
@@ -604,6 +724,7 @@
                 "bill.reopen",
                 "bill.cash",
                 "bill.khata",
+                "customer.account",
                 "customer.search",
                 "product.search",
                 "invoice.search",
@@ -631,6 +752,18 @@
                 },
                 "newName": {
                   "type": "string"
+                },
+                "promiseDate": {
+                  "type": "string"
+                },
+                "address": {
+                  "type": "string"
+                },
+                "familyName": {
+                  "type": "string"
+                },
+                "amount": {
+                  "type": "integer"
                 },
                 "unit": {
                   "type": "string",
@@ -700,15 +833,15 @@
                     }
                   }
                 },
-                "amount": {
-                  "type": "integer"
-                },
                 "paid": {
                   "type": "string",
                   "enum": [
                     "paid",
                     "unpaid"
                   ]
+                },
+                "takenBy": {
+                  "type": "string"
                 },
                 "invoiceNumber": {
                   "type": "string"

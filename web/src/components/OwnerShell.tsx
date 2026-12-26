@@ -18,7 +18,7 @@ import { Button, IconButton, Loaded, Popover, cx, useToggle } from './ui';
 
 interface Shell { L: Lang; shopName: string; listen: () => void; type: (text: string) => void; typing: boolean; setCustomer: (id: string | null) => void; done: (text?: string) => void;
   /** The same change as a voice command, asked with a button: opens the confirmation. */
-  ask: (type: string, params: object, ids?: { customerId?: string; productId?: string }) => void }
+  ask: (type: string, params: object, ids?: { customerId?: string; productId?: string; entryId?: string }) => void }
 const ShellContext = createContext<Shell | null>(null);
 export const useShell = () => useContext(ShellContext)!;
 

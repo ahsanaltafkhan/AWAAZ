@@ -16,12 +16,13 @@ import { Invoice } from '../invoices/invoice.model';
 import { Payment } from '../payments/payment.module';
 import { Reminder } from '../reminders/reminder.module';
 import { portalChatRouter } from '../chat/chat.module';
+import { portalVoiceMessageRouter } from '../chat/voiceMessages';
 
 const customer = { scope: 'customer' as const };
 const listQuery = z.object({ limit: z.coerce.number().int().min(1).max(100).default(50) });
 
 export const portalRouter = Router();
-portalRouter.use('/chats', portalChatRouter);
+portalRouter.use('/chats', portalChatRouter, portalVoiceMessageRouter);
 
 portalRouter.get('/invoices', async (req, res) => {
   const { limit } = parse(listQuery, req.query);

@@ -22,7 +22,7 @@ export const mockClient: AiClient = {
     // Answer to a question such as "How much?": put the number into the missing field.
     const number = transcript.match(/\d+/)?.[0];
     const field = pending?.missing[0]?.split('.').pop() ?? '';
-    const isText = ['name', 'unit', 'paid', 'customerName', 'productName', 'text', 'newName'].includes(field) && !known.has(clean(transcript));
+    const isText = ['name', 'unit', 'paid', 'customerName', 'productName', 'text', 'newName', 'reason', 'takenBy', 'address', 'familyName'].includes(field) && !known.has(clean(transcript));
     if (pending && (number || isText)) {
       const actions = JSON.parse(JSON.stringify(pending.actions));
       const target = /^items\[(\d+)\]/.exec(pending.missing[0]);

@@ -141,7 +141,7 @@ const emptyBill = () => new AppError(422, 'EMPTY_BILL', 'There is nothing on the
  * Cash: a paid bill, no customer needed. Khata: an unpaid bill in the customer's account.
  * `expectedTotal` is the amount the owner saw and confirmed: if the bill changed since then, nothing is saved.
  */
-export async function finishBill(input: { billId: string; to: 'cash' | 'khata'; customerId?: string; expectedTotal?: number; voiceCommandId?: string }) {
+export async function finishBill(input: { billId: string; to: 'cash' | 'khata'; customerId?: string; takenBy?: string; expectedTotal?: number; voiceCommandId?: string }) {
   const { invoice, given, again } = await inTransaction(async (session) => {
     const bill = await Bill.findOneAndUpdate({ _id: input.billId, status: 'open' }, { status: 'done' }, { session, new: true });
     if (!bill) {
@@ -159,7 +159,7 @@ export async function finishBill(input: { billId: string; to: 'cash' | 'khata'; 
     const customer = customerId ? await Customer.findById(customerId).session(session).lean() : null;
     if (input.to === 'khata' && !customer) throw new AppError(422, 'CUSTOMER_REQUIRED', 'Choose a customer first');
     const inv = await writeInvoice(session, {
-      customer, cash: input.to === 'cash', allowShort: true, voiceCommandId: input.voiceCommandId,
+      customer, cash: input.to === 'cash', allowShort: true, voiceCommandId: input.voiceCommandId, takenBy: input.takenBy,
       lines: bill.lines.map((l) => ({ productId: l.productId ?? undefined, name: l.name, qty: round(l.qty), unitPrice: l.unitPrice, lineTotal: lineTotal(l) })),
     });
     bill.invoiceId = inv._id;

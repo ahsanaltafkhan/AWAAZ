@@ -8,6 +8,10 @@ const customerSchema = new Schema(
     nameNormalized: { type: String, required: true },  // for matching spoken names ("Ahmed sahib" ~ "ahmed")
     phone: { type: String },                           // E.164; links the customer to their portal login
     notes: { type: String, maxlength: 300 },
+    promiseDate: { type: String },                     // 'YYYY-MM-DD': when they said they would pay
+    address: { type: String, trim: true, maxlength: 200 },
+    family: { type: [String], default: [] },           // who else may buy on this khata
+    openingId: { type: Schema.Types.ObjectId },        // the old balance brought from the paper khata (one per customer)
   },
   { timestamps: true },
 );

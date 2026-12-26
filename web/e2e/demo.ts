@@ -31,6 +31,10 @@ export async function demoShop(page: Page) {
   await call(page, 'POST', '/payments', { customerId: customers['بلال'], amount: 240 });
   for (const [name, qty] of [['آلو', 2], ['چائے پتی', 1], ['انڈے', 6]] as const) await call(page, 'POST', '/bills/lines', { productId: items[name], qty });
   await call(page, 'PATCH', '/bills/open', { given: 1000 });
+  const ahmed = customers['احمد'];
+  await call(page, 'PATCH', `/customers/${ahmed}`, { promiseDate: new Date(Date.now() + 5 * 86_400_000).toISOString().slice(0, 10), address: 'گلی نمبر 5، ماڈل ٹاؤن', family: ['علی', 'امی'] });
+  const [last] = (await call(page, 'GET', `/invoices?customerId=${ahmed}`)).items;
+  await call(page, 'PATCH', `/invoices/${last._id}/taken-by`, { takenBy: 'علی' });
   await call(page, 'POST', `/chats/${customers['احمد']}/messages`, { text: 'السلام علیکم، آپ کا سامان تیار ہے' });
   return { items, customers };
 }

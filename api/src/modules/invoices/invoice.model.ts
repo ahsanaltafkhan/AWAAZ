@@ -1,7 +1,7 @@
 import { Schema, model, type InferSchemaType, type Types } from 'mongoose';
 import { tenantPlugin } from '../tenancy/tenantPlugin';
 
-export const INVOICE_STATUSES = ['unpaid', 'partly_paid', 'paid'] as const;
+export const INVOICE_STATUSES = ['unpaid', 'partly_paid', 'paid', 'cancelled'] as const;
 export type InvoiceStatus = (typeof INVOICE_STATUSES)[number];
 
 const lineSchema = new Schema(
@@ -23,7 +23,9 @@ const invoiceSchema = new Schema(
     customerName: { type: String, default: '' },              // snapshot at the time of sale
     customerPhone: { type: String },                          // links the invoice to the customer portal
     businessName: { type: String },                           // snapshot shown in the customer portal
-    items: { type: [lineSchema], validate: [(v: unknown[]) => v.length > 0, 'At least one item'] },
+    items: { type: [lineSchema], validate: [function (this: { opening?: boolean }, v: unknown[]) { return v.length > 0 || !!this.opening; }, 'At least one item'] },
+    opening: { type: Boolean },                               // the old balance from the paper khata: a debt, not a sale
+    takenBy: { type: String, maxlength: 80 },                 // who took the items ("Ali took milk")
     subtotal: { type: Number, required: true, min: 0 },
     discount: { type: Number, default: 0, min: 0 },
     total: { type: Number, required: true, min: 0 },
@@ -48,7 +50,10 @@ invoiceSchema.index({ customerPhone: 1, date: -1 });                   // custom
 export type InvoiceDoc = InferSchemaType<typeof invoiceSchema> & { _id: Types.ObjectId; tenantId: Types.ObjectId };
 export const Invoice = model('Invoice', invoiceSchema);
 
-/** The single rule for invoice status. */
+/** What counts as a sale in the reports: not a cancelled bill, and not an old balance. */
+export const SALES = { status: { $ne: 'cancelled' }, opening: { $ne: true } };
+
+/** The single rule for invoice status (a cancelled bill has balance 0 and is never changed again). */
 export function statusFor(total: number, paid: number): InvoiceStatus {
   if (paid >= total) return 'paid';
   return paid > 0 ? 'partly_paid' : 'unpaid';

@@ -104,6 +104,7 @@ const actionSchema = z.object({
   params: z.record(z.string(), z.unknown()).default({}),
   customerId: z.string().refine(isValidObjectId, 'Invalid id').optional(),   // buttons know the record, so nothing is looked up by name
   productId: z.string().refine(isValidObjectId, 'Invalid id').optional(),
+  entryId: z.string().refine(isValidObjectId, 'Invalid id').optional(),     // the bill, payment or request that was pressed
 }).strict();
 voiceRouter.post('/actions', async (req, res) => {
   const body = parse(actionSchema, req.body);
@@ -119,7 +120,7 @@ voiceRouter.post('/actions', async (req, res) => {
   const business = await Business.findById(ctx.tenantId).lean();
   const cmd = await VoiceCommand.create({
     userId: ctx.userId, language: business?.language ?? 'ur', status: 'processing', input: 'button', intentActions: checked.actions,
-    overrides: { ...(customer && { '0:customerName': String(customer._id) }), ...(product && { '0:productName': String(product._id) }) },
+    overrides: { ...(customer && { '0:customerName': String(customer._id) }), ...(product && { '0:productName': String(product._id) }), ...(body.entryId && { '0:entry': body.entryId }) },
   });
   await decide(cmd);
   res.status(201).json(toView(cmd));

@@ -3,7 +3,7 @@
 // finished command looks in the assistant chat.
 import { useEffect, useState } from 'react';
 import { Check, ChevronLeft, Loader2, Mic, Pencil, Plus, RotateCcw, Square, X } from 'lucide-react';
-import { actionAsk, num, say, t, unit, type Lang, type Word } from '@/lib/i18n';
+import { actionAsk, dayName, num, say, t, unit, type Lang, type Word } from '@/lib/i18n';
 import { bubble } from './chat';
 import { Button, IconButton, Money, ProductImage, cx, useDialog } from './ui';
 import { textOf, useSpeaking } from '@/lib/speak';
@@ -29,13 +29,18 @@ interface Row { label: string; value: React.ReactNode; part?: string }   // `par
 function actionRows(a: any, L: Lang): Row[] {
   const p = a.params ?? {}, rows: Row[] = [];
   const add = (w: Word, value: React.ReactNode, part?: string) => { if (value != null && value !== '') rows.push({ label: t(L, w), value, part: part && `${a.index}:${part}` }); };
-  add('customer', a.customer?.name, p.customerName ? 'customerName' : 'name');
+  add('customer', a.customer?.name, a.entry ? undefined : p.customerName ? 'customerName' : 'name');   // the customer of a written entry cannot be changed
   add('name', p.newName, 'newName');
   add('phone', p.phone && <span className="num">{p.phone.replace(/^\+92/, '0')}</span>, 'phone');
-  for (const [k, it] of (a.items ?? []).entries()) rows.push({ label: it.name, value: <><span className="num">{num(it.qty)}</span> {unit(it.unit)}</>, part: `${a.index}:${a.bill ? 'bill' : 'items'}[${k}]` });
+  for (const [k, it] of (a.items ?? []).entries()) rows.push({ label: it.name, value: <><span className="num">{num(it.qty)}</span> {unit(it.unit)}</>, part: a.bill || p.items ? `${a.index}:${a.bill ? 'bill' : 'items'}[${k}]` : undefined });
   add('item', a.product?.name, p.productName ? 'productName' : 'name');
   if (p.qty != null) add('qty', <><span className="num">{num(p.qty)}</span> {unit(a.product?.unit)}</>, 'qty');
-  if (a.type === 'payment.record' || a.type === 'invoice.discount') add('amount', <span className="num">{num(p.amount)} Rs</span>, 'amount');
+  if (a.type === 'payment.record' || a.type === 'invoice.discount' || a.type === 'khata.opening') add('amount', <span className="num">{num(p.amount)} Rs</span>, 'amount');
+  add('promiseDay', p.promiseDate && dayName(p.promiseDate, L), 'promiseDate');
+  add('address', p.address, 'address');
+  add('name', p.familyName, 'familyName');
+  add('takenBy', p.takenBy, 'takenBy');
+  add('reason', p.reason, 'reason');
   if (p.price != null) add('price', <span className="num">{num(p.price)} Rs</span>, 'price');
   if (p.unitPrice != null) add('price', <span className="num">{num(p.unitPrice)} Rs</span>, 'unitPrice');
   add('message', p.text, 'text');
@@ -85,7 +90,7 @@ function Confirm({ L, cmd, acting, answering, recording, typing, again, onAct, o
                 <li key={i}>
                   <button type="button" disabled={acting || !r.part} onClick={() => onSay(r.part!)} className={cx('flex min-h-14.5 w-full items-center gap-3.5 rounded-row px-5 text-start', now ? 'bg-ink text-white' : 'bg-soft')}>
                     <span className={cx('w-20 shrink-0 truncate text-sm', now ? 'text-white/75' : 'text-ink-2')}>{r.label}</span><span className="flex-1 text-[17px] font-semibold">{r.value}</span>
-                    {now ? <><span className="text-sm">{t(L, 'sayAgain')}</span><Mic className={cx('size-4.5', recording && 'animate-pulse')} strokeWidth={1.6} aria-hidden /></> : <Pencil className="size-4" strokeWidth={1.6} aria-label={t(L, 'sayAgain')} />}
+                    {now ? <><span className="text-sm">{t(L, 'sayAgain')}</span><Mic className={cx('size-4.5', recording && 'animate-pulse')} strokeWidth={1.6} aria-hidden /></> : r.part && <Pencil className="size-4" strokeWidth={1.6} aria-label={t(L, 'sayAgain')} />}
                   </button>
                 </li>
               );
@@ -224,6 +229,7 @@ function answerRows(type: string, d: any, L: Lang): [string, React.ReactNode][] 
   const money = (n: number) => <span className="num">{num(n)}</span>;
   const list = Array.isArray(d) ? d : [];
   switch (type) {
+    case 'customer.account': return [[t(L, d.due < 0 ? 'advance' : 'owes', { name: d.customer.name }), money(Math.abs(d.due))], [t(L, 'took'), money(d.took)], [t(L, 'gave'), money(d.gave)], ...(d.customer.promiseDate ? [[t(L, 'promiseDay'), dayName(d.customer.promiseDate, L)] as [string, string]] : [])];
     case 'report.pending_dues': return [...d.customers.map((c: any) => [c.customerName, money(c.due)]), [t(L, 'total'), money(d.totalDue)]];
     case 'report.best_customer': return d.customers.map((c: any) => [c.customerName, money(c.spent)]);
     case 'report.daily_sales': return [[t(L, 'salesToday'), money(d.salesTotal)], [t(L, 'bills'), money(d.invoiceCount)], [t(L, 'received'), money(d.paymentsReceived)]];

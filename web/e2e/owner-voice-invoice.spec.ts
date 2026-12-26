@@ -34,7 +34,7 @@ test('owner sends a bill by voice; the customer sees it live and replies', async
 
   await command(page, `نیا گاہک احمد ${customerPhone}`);
   await yes(page).click();
-  await expect(page.getByRole('heading', { name: 'احمد' })).toBeVisible();   // his account opens
+  await expect(page.getByRole('heading', { name: 'احمد نے دینے ہیں' })).toBeVisible();   // his account opens
 
   await command(page, 'احمد کو بتا دو کہ آپ کی مشین تیار ہے');
   await yes(page).click();
@@ -61,8 +61,9 @@ test('owner sends a bill by voice; the customer sees it live and replies', async
   await yes(page).click();
 
   await expect(chat.getByText('INV-000001')).toBeVisible();
+  await page.getByRole('main').getByRole('button', { name: /سلائی مشین/ }).click();
   await expect(page.getByRole('main').getByText('INV-000001')).toBeVisible();
-  await expect(page.getByRole('main').getByText('10,000')).toBeVisible();   // the balance in his account
+  await expect(page.getByRole('main').getByText('10,000').first()).toBeVisible();   // the balance in his account
   await expect(customer.getByText('INV-000001')).toBeVisible();             // live, without a reload
   await expect(customer.getByRole('main').getByText('10,000').first()).toBeVisible();
   await customer.getByRole('textbox').fill('شکریہ، سامان مل گیا');
@@ -89,7 +90,7 @@ test('owner sends a bill by voice; the customer sees it live and replies', async
   await page.getByRole('searchbox', { name: 'سامان یا گاہک' }).fill('Ahmed');
   await expect(page.getByRole('dialog').getByRole('link', { name: 'احمد' })).toBeVisible();
   await page.getByRole('dialog').getByRole('link', { name: 'احمد' }).click();
-  await expect(page.getByRole('heading', { name: 'احمد' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'احمد نے دینے ہیں' })).toBeVisible();
 
   await page.setViewportSize({ width: 390, height: 844 });
   await page.reload();

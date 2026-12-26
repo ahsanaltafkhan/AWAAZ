@@ -113,12 +113,12 @@ export function useDialog(open: boolean, onClose: () => void) {
 }
 
 /** A small dialog that closes with Escape or a click outside it. */
-export function Popover({ open, onClose, className, children, label }: { open: boolean; onClose: () => void; className?: string; children: ReactNode; label: string }) {
+export function Popover({ open, onClose, className, children, label, middle }: { open: boolean; onClose: () => void; className?: string; middle?: boolean; children: ReactNode; label: string }) {
   const box = useDialog(open, onClose);
   if (!open) return null;
   return (
     <div className="fixed inset-0 z-30" onClick={onClose}>
-      <div ref={box} tabIndex={-1} role="dialog" aria-modal="true" aria-label={label} onClick={(e) => e.stopPropagation()} className={cx('absolute top-20 left-6 flex max-h-[80dvh] w-95 max-w-[calc(100vw-3rem)] flex-col overflow-y-auto rounded-card bg-white p-4 shadow-dialog outline-none', className)}>{children}</div>
+      <div ref={box} tabIndex={-1} role="dialog" aria-modal="true" aria-label={label} onClick={(e) => e.stopPropagation()} className={cx('absolute flex', middle ? 'top-1/2 left-1/2 -translate-1/2' : 'top-20 left-6', 'max-h-[80dvh] w-95 max-w-[calc(100vw-3rem)] flex-col overflow-y-auto rounded-card bg-white p-4 shadow-dialog outline-none', className)}>{children}</div>
     </div>
   );
 }

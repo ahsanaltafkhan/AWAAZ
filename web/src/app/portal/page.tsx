@@ -9,7 +9,7 @@ import { LANGS, num, say, t, type Lang } from '@/lib/i18n';
 import { useRecorder } from '@/lib/recorder';
 import { useSession } from '@/lib/session';
 import { useSocketEvent } from '@/lib/socket';
-import { ChatHeader, ChatLayout, ChatRow, Conversation, lastLine, type Chat } from '@/components/chat';
+import { ChatHeader, ChatLayout, ChatRow, Conversation, VoiceMessage, lastLine, type Chat } from '@/components/chat';
 import { Menu } from '@/components/Menu';
 
 const LANG_KEY = 'kiryana.lang';
@@ -72,6 +72,7 @@ export default function PortalPage() {
         <>
           <ChatHeader L={L} name={chat.name} due={chat.due} onBack={() => setShowChat(false)} />
           <Conversation base="/portal/chats" chat={chat} me="customer" L={L} />
+          <div className="mx-auto w-full max-w-215 shrink-0 px-4 pt-3 md:px-8"><VoiceMessage L={L} base="/portal/chats" chatId={chat.id} /></div>
           <form onSubmit={(e) => void send(e)} className="mx-auto flex w-full max-w-215 shrink-0 flex-wrap items-center gap-3 px-4 pt-3 pb-6 md:px-8">
             <input value={text} onChange={(e) => setText(e.target.value)} maxLength={500} dir="auto" autoComplete="off" aria-label={t(L, 'writeMessage')} placeholder={t(L, 'writeMessage')} className="h-13 min-w-0 flex-1 rounded-full bg-soft px-5" />
             <button type="button" aria-label={t(L, 'press')} onClick={() => (rec.recording ? rec.stop() : void rec.start())} className="grid size-13 place-items-center rounded-full bg-soft">

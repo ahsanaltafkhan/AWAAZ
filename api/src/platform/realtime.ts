@@ -51,6 +51,9 @@ export function emitToCustomer(phone: string, event: string, data: unknown) {
   io?.to(customerRoom(phone)).emit(event, data);
 }
 
+/** Whether this customer has the app open now. */
+export const isOnline = (phone?: string | null) => !!phone && !!io?.sockets.adapter.rooms.get(customerRoom(phone))?.size;
+
 export async function closeRealtime() {
   if (io) { await io.close(); io = null; }
 }

@@ -19,7 +19,7 @@ import type { BusMessage } from '../../platform/bus';
 export type CacheStatus = 'HIT' | 'MISS' | 'BYPASS';
 export interface Cached<T> { value: T; cache: CacheStatus; ms: number }
 
-export const INVALIDATING_EVENTS = ['invoice.created', 'invoice.discounted', 'payment.recorded'];
+export const INVALIDATING_EVENTS = ['entry.cancelled', 'khata.opening', 'invoice.created', 'invoice.discounted', 'payment.recorded'];
 
 export const salesKey = (tenantId: string, date = pktDate()) => `awaaz:t:${tenantId}:sales:${date}`;
 export const duesKey = (tenantId: string) => `awaaz:t:${tenantId}:dues`;

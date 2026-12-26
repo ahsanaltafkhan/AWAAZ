@@ -87,6 +87,6 @@ describe('what the AI is told comes from the catalogue', () => {
       expect(catalogueText()).toContain(`- ${t}:`);
       for (const field of Object.keys(CATALOGUE[t].params)) expect(s.properties.params.properties).toHaveProperty(field);
     }
-    expect(Object.values(CATALOGUE).filter((c) => c.kind === 'change')).toHaveLength(14);
+    expect(Object.values(CATALOGUE).filter((c) => c.kind === 'change')).toHaveLength(19);
   });
 });

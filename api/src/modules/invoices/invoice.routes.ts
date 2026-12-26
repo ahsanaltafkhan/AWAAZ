@@ -4,7 +4,7 @@ import { parse } from '../../platform/validate';
 import { Errors } from '../../platform/errors';
 import * as S from '../../platform/schemas';
 import { dayRange } from '../../platform/time';
-import { INVOICE_STATUSES } from './invoice.model';
+import { INVOICE_STATUSES, Invoice } from './invoice.model';
 import * as svc from './invoice.service';
 
 const line = z.object({ productId: S.objectId.optional(), name: z.string().trim().min(1).max(80).optional(), qty: S.qty, unitPrice: S.moneyOrZero.optional() })
@@ -32,6 +32,14 @@ invoiceRouter.get('/:idOrNumber', async (req, res) => {
   const inv = await svc.getInvoice(req.params.idOrNumber);
   if (!inv) throw Errors.notFound('Invoice');
   res.json(inv);
+});
+
+// Who took the items. It changes no money, so it needs no confirmation.
+invoiceRouter.patch('/:id/taken-by', async (req, res) => {
+  const { takenBy } = parse(z.object({ takenBy: z.string().trim().max(80) }).strict(), req.body);
+  const inv = parse(S.objectId, req.params.id) && await Invoice.findOneAndUpdate({ _id: req.params.id }, takenBy ? { takenBy } : { $unset: { takenBy: 1 } }, { new: true }).lean();
+  if (!inv) throw Errors.notFound('Invoice');
+  res.json({ id: String(inv._id), takenBy: inv.takenBy ?? null });
 });
 
 invoiceRouter.post('/discount', async (req, res) => { res.json(await svc.applyDiscount(parse(discountSchema, req.body))); });

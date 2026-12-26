@@ -1,15 +1,15 @@
 // Answers to the owner's questions, computed from MongoDB with aggregation pipelines.
 // Every pipeline is tenant-scoped by the plugin (it prepends { $match: { tenantId } }).
-import { Invoice } from '../invoices/invoice.model';
+import { Invoice, SALES } from '../invoices/invoice.model';
 import { Payment } from '../payments/payment.module';
 import { Product } from '../products/product.model';
 import { Customer } from '../customers/customer.model';
 import { dayRange, pktDate, periodStart } from '../../platform/time';
 import { cached, cacheKeysForTenant } from './dashboardCache';
 
-const sumIn = async (model: typeof Invoice | typeof Payment, field: string, dateField: string, start: Date, end: Date) => {
+const sumIn = async (model: typeof Invoice | typeof Payment, field: string, dateField: string, start: Date, end: Date, match: object) => {
   const [r] = await (model as typeof Invoice).aggregate([
-    { $match: { [dateField]: { $gte: start, $lt: end } } },
+    { $match: { [dateField]: { $gte: start, $lt: end }, ...match } },
     { $group: { _id: null, total: { $sum: `$${field}` }, count: { $sum: 1 } } },
   ]);
   return { total: r?.total ?? 0, count: r?.count ?? 0 };
@@ -17,7 +17,7 @@ const sumIn = async (model: typeof Invoice | typeof Payment, field: string, date
 
 export async function dailySales(date = pktDate()) {
   const { start, end } = dayRange(date);
-  const [sales, cash, received] = await Promise.all([sumIn(Invoice, 'total', 'date', start, end), sumIn(Invoice, 'cashPaid', 'date', start, end), sumIn(Payment, 'amount', 'receivedAt', start, end)]);
+  const [sales, cash, received] = await Promise.all([sumIn(Invoice, 'total', 'date', start, end, SALES), sumIn(Invoice, 'cashPaid', 'date', start, end, SALES), sumIn(Payment, 'amount', 'receivedAt', start, end, { cancelledAt: null })]);
   return { date, salesTotal: sales.total, invoiceCount: sales.count, paymentsReceived: received.total + cash.total, paymentCount: received.count };
 }
 
@@ -38,7 +38,7 @@ export async function pendingDues(limit = 10) {
 
 export async function bestCustomers(period: 'today' | 'week' | 'month' | 'all' = 'month', limit = 5) {
   const rows = await Invoice.aggregate([
-    { $match: { date: { $gte: periodStart(period) }, customerId: { $ne: null } } },
+    { $match: { date: { $gte: periodStart(period) }, customerId: { $ne: null }, ...SALES } },
     { $group: { _id: '$customerId', customerName: { $first: '$customerName' }, spent: { $sum: '$total' }, invoices: { $sum: 1 } } },
     { $sort: { spent: -1, invoices: -1 } },
     { $limit: limit },

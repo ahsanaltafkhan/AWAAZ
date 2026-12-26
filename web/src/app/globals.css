@@ -42,3 +42,6 @@ input[type='search']::-webkit-search-cancel-button { display: none; }
 @keyframes bar { 0%, 100% { transform: scaleY(0.35); } 50% { transform: scaleY(1); } }
 .bar { animation: bar 1s ease-in-out infinite; }
 @media (prefers-reduced-motion: reduce) { .bar, .animate-spin { animation: none; } }
+
+/* The eye button of the khata: others can see the screen, so no amount can be read. */
+[data-private] .num { filter: blur(9px); user-select: none; }

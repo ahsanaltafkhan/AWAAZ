@@ -19,6 +19,7 @@ import { reportRouter, dashboardRouter } from './modules/reports/report.routes';
 import { voiceRouter } from './modules/voice/voice.routes';
 import { auditRouter } from './modules/audit/audit.module';
 import { chatRouter } from './modules/chat/chat.module';
+import { voiceMessageRouter } from './modules/chat/voiceMessages';
 import { billRouter } from './modules/bills/bill.module';
 import { searchRouter } from './modules/search/search.routes';
 import { portalRouter } from './modules/portal/portal.routes';
@@ -55,7 +56,7 @@ export function createApp() {
   // Owner-only business modules (tenant-scoped through the plugin).
   const owner = requireRole('owner');
   v1.use('/customers', owner, customerRouter);
-  v1.use('/chats', owner, chatRouter);
+  v1.use('/chats', owner, chatRouter, voiceMessageRouter);
   v1.use('/products', owner, productRouter);
   v1.use('/inventory', owner, inventoryRouter);
   v1.use('/search', owner, searchRouter);
