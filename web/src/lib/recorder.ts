@@ -5,6 +5,22 @@ import { useCallback, useRef, useState } from 'react';
 
 const MAX_MS = 29_000;
 
+/** Calls `stop` when the speaker has finished: 1.2 seconds of quiet after speech, or nothing said for 6 seconds. */
+function whenQuiet(stream: MediaStream, stop: (spoke: boolean) => void) {
+  const ctx = new AudioContext(), meter = ctx.createAnalyser(), wave = new Float32Array(meter.fftSize);
+  ctx.createMediaStreamSource(stream).connect(meter);
+  const began = Date.now();
+  let loudMs = 0, last = 0;
+  const i = setInterval(() => {
+    meter.getFloatTimeDomainData(wave);
+    const loud = Math.sqrt(wave.reduce((a, x) => a + x * x, 0) / wave.length) > 0.02, now = Date.now();
+    if (loud) { loudMs += 100; last = now; }
+    const spoke = loudMs >= 200;
+    if (spoke ? now - last > 1200 : now - began > 6000) stop(spoke);
+  }, 100);
+  return () => { clearInterval(i); void ctx.close(); };
+}
+
 export function useRecorder(onDone: (wav: Blob) => void, onBlocked: () => void) {
   const [recording, setRecording] = useState(false);
   const recorder = useRef<MediaRecorder | null>(null);
@@ -15,14 +31,18 @@ export function useRecorder(onDone: (wav: Blob) => void, onBlocked: () => void) 
     if (recorder.current?.state === 'recording') recorder.current.stop();
   }, []);
 
-  const start = useCallback(async () => {
+  /** With `untilQuiet` it stops by itself after the answer, and a recording without speech is thrown away. */
+  const start = useCallback(async (untilQuiet = false) => {
+    keep.current = true;
     let stream: MediaStream;
     try { stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true } }); } catch { onBlocked(); return; }
     const r = new MediaRecorder(stream), chunks: Blob[] = [];
     const timer = setTimeout(() => stop(), MAX_MS);
+    const quiet = untilQuiet ? whenQuiet(stream, (spoke) => stop(spoke)) : null;
     r.ondataavailable = (e) => chunks.push(e.data);
     r.onstop = async () => {
       clearTimeout(timer);
+      quiet?.();
       stream.getTracks().forEach((track) => track.stop());
       setRecording(false);
       if (keep.current) onDone(await toWav(new Blob(chunks, { type: r.mimeType })));

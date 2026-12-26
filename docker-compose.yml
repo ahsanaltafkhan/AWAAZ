@@ -69,7 +69,9 @@ services:
       KAFKA_BROKERS: kafka:9092
       CORS_ORIGINS: http://localhost:3000
       AUDIO_DIR: /srv/data/audio
+      SPEECH_DIR: /srv/data/speech
       RATE_LIMIT_PER_MIN: "${RATE_LIMIT_PER_MIN:-300}"
+    volumes: [speech-data:/srv/data/speech]
     ports: ["127.0.0.1:4000:4000"]
     depends_on:
       mongo: { condition: service_healthy }
@@ -88,3 +90,4 @@ services:
 volumes:
   mongo-data:
   kafka-data:
+  speech-data:                         # sentences already read aloud, so they are not asked from Google again

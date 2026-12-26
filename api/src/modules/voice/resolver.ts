@@ -19,9 +19,10 @@ import { nameSound, normalizeName } from '../../platform/text';
 
 export interface Message { code: string; text: string; vars?: Record<string, unknown> }
 export interface Ref { id?: string; name: string; isNew?: boolean }
-export interface ResolvedItem { productId?: string; name: string; qty: number; unitPrice?: number | null; lineTotal?: number; isNew?: boolean; unit?: string; image?: string | null }
+export interface ResolvedItem { productId?: string; name: string; qty: number; unitPrice?: number | null; lineTotal?: number; isNew?: boolean; unit?: string; image?: string | null; lineId?: string }
 export interface ResolvedAction {
   type: ActionType; kind: ActionKind; params: Record<string, any>;
+  index: number;   // its place in the command, to change one part of it later
   customer?: Ref & { due?: number; phone?: string | null };
   product?: Ref & { stockQty?: number; unit?: string; price?: number | null };
   items?: ResolvedItem[];
@@ -124,7 +125,7 @@ export async function resolve(validated: ValidatedAction[], overrides: Overrides
   const out: ResolvedAction[] = [];
   try {
     for (const [i, a] of real.entries()) {
-      const r: ResolvedAction = { type: a.type, kind: a.kind, params: a.params };
+      const r: ResolvedAction = { index: i, type: a.type, kind: a.kind, params: a.params };
       const ov = (path: string) => overrides[`${i}:${path}`];
       const cust = async (path: string, name: string, mode: 'sale' | 'existing' | 'query') => {
         const key = normalizeName(name);
@@ -215,7 +216,7 @@ export async function resolve(validated: ValidatedAction[], overrides: Overrides
               return { state: 'clarify', clarification: { actionIndex: i, missing: [`items[${k}].unitPrice`], invalid: [], question: question(a, `items[${k}].unitPrice`, false) } };
             }
             // One item and a bill amount, no quantity: quantity = amount / price, to 3 decimals (1000 at 1200 = 0.833).
-            const qty = it.qty ?? (single && p.amount != null ? Math.round((p.amount / unitPrice) * 1000) / 1000 : null);
+            const qty = it.qty != null ? inUnitOf(it.qty, it.unit, x.unit) : (single && p.amount != null ? Math.round((p.amount / unitPrice) * 1000) / 1000 : null);
             if (qty == null) {
               return { state: 'clarify', clarification: { actionIndex: i, missing: [`items[${k}].qty`], invalid: [], question: question(a, `items[${k}].qty`, false) } };
             }
@@ -247,6 +248,7 @@ export async function resolve(validated: ValidatedAction[], overrides: Overrides
           const line = openBill?.lines.find((l) => normalizeName(l.name) === wanted) ?? openBill?.lines.find((l) => normalizeName(l.name).startsWith(wanted) || (known && commonItemFor(l.name)?.key === known));
           if (!line) throw new Stop({ state: 'reject', message: { code: 'NOT_ON_BILL', text: `${p.productName} is not on the bill.`, vars: { product: p.productName } } });
           r.lineId = String(line._id);
+          if (a.type === 'bill.change' && p.unit && line.productId) p.qty = inUnitOf(p.qty, p.unit, (await Product.findById(line.productId).lean())?.unit);
           break;
         }
         case 'bill.hold': case 'bill.cash': case 'bill.khata':

@@ -189,3 +189,9 @@ Newest entries at the bottom. Each entry: date, phase, what was done, decisions,
 * Voice: `bill.add/change/remove/given/hold/reopen` act at once on the unsaved bill; `bill.cash` and `bill.khata` ask for confirmation. If the bill changes after the question, nothing is saved.
 * `POST /voice/actions`: a button asks for the same change as a voice command and gets the same confirmation, without AI.
 * This PC has little free memory: run the API tests with the app's `api` and `web` containers stopped.
+
+### Phase 3: confirmation and speaking aloud
+* One confirmation window (`Confirm` in `web/src/components/command.tsx`): pictures, question, amount, one row per part.
+* `POST /voice/commands/:id/answer`: a spoken yes or no is decided by a fixed word list (`yesNo.ts`), not by AI. Any other word makes it unclear and it is asked again. With `part` only that row changes (`sayAgain.ts`): the AI reads the words, but only that one value is taken.
+* `speak.ts`: Gemini speech (`gemini-3.8-flash-tts`, then `-lite-tts`), audio kept in the Docker volume `speech-data` (at most 500 sentences). Google's language list has Punjabi, Southern Pashto and Sindhi, but not Urdu or Saraiki. A test on 26 Dec 2026 with the real key, one sentence per language, listened to by the transcriber: Urdu word for word; Punjabi, Sindhi and Saraiki kept the amount (Sindhi lost the name); Pashto lost the amount. A Pashto speaker must listen to it.
+* The amount and rows are always on the screen, and the screen works without sound.

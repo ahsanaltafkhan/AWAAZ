@@ -2,24 +2,19 @@
 // Everything about one voice command: the sheet that listens, asks and confirms, and the way a
 // finished command looks in the assistant chat.
 import { useEffect, useState } from 'react';
-import { Check, ChevronLeft, Loader2, Mic, Plus, Square, X } from 'lucide-react';
+import { Check, ChevronLeft, Loader2, Mic, Pencil, Plus, RotateCcw, Square, X } from 'lucide-react';
 import { actionAsk, num, say, t, unit, type Lang, type Word } from '@/lib/i18n';
 import { bubble } from './chat';
-import { Button, IconButton, Money, cx, useDialog } from './ui';
+import { Button, IconButton, Money, ProductImage, cx, useDialog } from './ui';
+import { textOf, useSpeaking } from '@/lib/speak';
 
 interface Said { code: string; vars?: Record<string, unknown> }
 export interface Command {
-  id: string; status: string; transcript: string | null; english: string | null; actions: any[] | null; notes: Said[]; answer: { type: string; data: any }[] | null;
+  id: string; status: string; input: string; transcript: string | null; english: string | null; actions: any[] | null; notes: Said[]; answer: { type: string; data: any }[] | null;
   results: { type: string; ok: boolean; ref?: any; error?: { code: string } }[] | null; clarification: { question: Said; missing?: string[]; options?: string[] } | null;
   choice: { options: { id: string; label: string; detail?: string }[]; allowNew: boolean; question: Said } | null;
   message: Said | null; expiresAt: string | null; createdAt: string; updatedAt: string; models: Record<string, string> | null; timingsMs: Record<string, number> | null;
 }
-/** Grey rows of "label ... value". */
-const Rows = ({ rows }: { rows: [label: React.ReactNode, value: React.ReactNode][] }) => (
-  <dl className="flex w-full flex-col gap-2">
-    {rows.map(([label, value], i) => <div key={i} className="flex min-h-14.5 items-center gap-3.5 rounded-row bg-soft px-5"><dt className="w-14 shrink-0 text-sm text-ink-2">{label}</dt><dd className="flex-1 text-[17px] font-semibold">{value}</dd></div>)}
-  </dl>
-);
 /** Minutes and seconds left until a time. */
 function Countdown({ until }: { until: string }) {
   const [now, setNow] = useState(() => Date.now());
@@ -29,23 +24,106 @@ function Countdown({ until }: { until: string }) {
 }
 export const isBusy = (c: Command | null) => !!c && ['received', 'processing', 'executing'].includes(c.status);
 
-/** What an action will do, as rows of label and value. */
-function actionRows(a: any, L: Lang): [string, React.ReactNode][] {
-  const p = a.params ?? {}, rows: [string, React.ReactNode][] = [];
-  const add = (w: Word, v: React.ReactNode) => { if (v !== null && v !== undefined && v !== '') rows.push([t(L, w), v]); };
-  add('customer', a.customer?.name);
-  if (p.newName) add('name', p.newName);
-  add('phone', p.phone && <span className="num">{p.phone.replace(/^\+92/, '0')}</span>);
-  for (const it of a.items ?? []) add('item', <>{it.name} <span className="num">× {num(it.qty)}</span></>);
-  add('item', a.product?.name);
-  if (p.qty != null) add('qty', <><span className="num">{num(p.qty)}</span> {unit(a.product?.unit)}</>);
-  if (a.type !== 'invoice.create') add('price', (p.price ?? p.unitPrice) != null && <span className="num">{num(p.price ?? p.unitPrice)} Rs</span>);
-  add('message', p.text);
-  return rows.filter(([, v]) => v !== false);
+interface Row { label: string; value: React.ReactNode; part?: string }   // `part` is what the owner can say again
+/** What an action will do, one row per part. */
+function actionRows(a: any, L: Lang): Row[] {
+  const p = a.params ?? {}, rows: Row[] = [];
+  const add = (w: Word, value: React.ReactNode, part?: string) => { if (value != null && value !== '') rows.push({ label: t(L, w), value, part: part && `${a.index}:${part}` }); };
+  add('customer', a.customer?.name, p.customerName ? 'customerName' : 'name');
+  add('name', p.newName, 'newName');
+  add('phone', p.phone && <span className="num">{p.phone.replace(/^\+92/, '0')}</span>, 'phone');
+  for (const [k, it] of (a.items ?? []).entries()) rows.push({ label: it.name, value: <><span className="num">{num(it.qty)}</span> {unit(it.unit)}</>, part: `${a.index}:${a.bill ? 'bill' : 'items'}[${k}]` });
+  add('item', a.product?.name, p.productName ? 'productName' : 'name');
+  if (p.qty != null) add('qty', <><span className="num">{num(p.qty)}</span> {unit(a.product?.unit)}</>, 'qty');
+  if (a.type === 'payment.record' || a.type === 'invoice.discount') add('amount', <span className="num">{num(p.amount)} Rs</span>, 'amount');
+  if (p.price != null) add('price', <span className="num">{num(p.price)} Rs</span>, 'price');
+  if (p.unitPrice != null) add('price', <span className="num">{num(p.unitPrice)} Rs</span>, 'unitPrice');
+  add('message', p.text, 'text');
+  return rows;
+}
+const amountOf = (a: any): number | null => a.total ?? a.params?.amount ?? null;
+const askOf = (a: any, L: Lang) => actionAsk(a.type, L, { customer: a.customer?.name });
+
+/** Everything on the window that the owner needs to hear, in one text. */
+export function spoken(c: Command, L: Lang): string | null {
+  const parts: string[] = [];
+  if (c.status === 'needs_clarification') parts.push(say(L, c.clarification!.question));
+  else if (c.status === 'needs_choice') parts.push(say(L, c.choice!.question), ...c.choice!.options.map((o) => o.label));
+  else if (c.status === 'awaiting_confirmation') {
+    for (const a of c.actions!.filter((x) => x.kind === 'change')) {
+      const items = (a.items ?? []).map((it: any) => `${num(it.qty)} ${unit(it.unit)} ${it.name}`);
+      const amount = amountOf(a);
+      parts.push([...items, amount != null && `${num(amount)} ${t(L, 'rupees')}`, a.product?.name, !a.items && !a.product && !amount && a.params.text].filter(Boolean).join('، '), askOf(a, L));
+    }
+    parts.push(...c.notes.map((n) => say(L, n)));
+  } else if (c.status === 'answered') {
+    for (const a of c.answer ?? []) { const rows = answerRows(a.type, a.data, L); parts.push(...(rows.length ? rows.map(([k, v]) => `${textOf(k)}: ${textOf(v)}`) : [t(L, 'nothingYet')])); }
+  } else if (['rejected', 'failed', 'needs_repeat'].includes(c.status) && c.message) parts.push(say(L, c.message));
+  return parts.filter(Boolean).join('۔ ').slice(0, 600) || null;
 }
 
-export function VoiceSheet({ L, recording, sending, cmd, error, acting, onStop, onAgain, onAnswer, onType, onClose, onAct }: {
+/** One confirmation for every money or stock change: pictures, question, amount, and one row per part. */
+function Confirm({ L, cmd, acting, answering, recording, typing, again, onAct, onSay, onType, onAgain, onClose }: {
+  L: Lang; cmd: Command; acting: boolean; answering: string | null; recording: boolean; typing: boolean; again: Said | null;
+  onAct: (op: 'confirm') => void; onSay: (part: string) => void; onType: (text: string) => void; onAgain: () => void; onClose: () => void;
+}) {
+  const speaking = useSpeaking();
+  const [text, setText] = useState('');
+  const changes = cmd.actions!.filter((a) => a.kind === 'change');
+  const items = changes.flatMap((a) => a.items ?? []);
+  return (
+    <>
+      {items.length > 0 && <div className="flex flex-wrap justify-center gap-4">{items.slice(0, 5).map((it: any, i: number) => <ProductImage key={i} image={it.image} name={it.name} size={76} />)}</div>}
+      {changes.map((a) => (
+        <div key={a.index} className="flex flex-col gap-3">
+          <h3 className="text-center text-2xl font-semibold">{askOf(a, L)}</h3>
+          {amountOf(a) != null && <div className="text-center"><Money value={amountOf(a)} size={changes.length > 1 ? 44 : 76} /></div>}
+          <ul className="flex flex-col gap-2">
+            {actionRows(a, L).map((r, i) => {
+              const now = answering !== null && answering === r.part;
+              return (
+                <li key={i}>
+                  <button type="button" disabled={acting || !r.part} onClick={() => onSay(r.part!)} className={cx('flex min-h-14.5 w-full items-center gap-3.5 rounded-row px-5 text-start', now ? 'bg-ink text-white' : 'bg-soft')}>
+                    <span className={cx('w-20 shrink-0 truncate text-sm', now ? 'text-white/75' : 'text-ink-2')}>{r.label}</span><span className="flex-1 text-[17px] font-semibold">{r.value}</span>
+                    {now ? <><span className="text-sm">{t(L, 'sayAgain')}</span><Mic className={cx('size-4.5', recording && 'animate-pulse')} strokeWidth={1.6} aria-hidden /></> : <Pencil className="size-4" strokeWidth={1.6} aria-label={t(L, 'sayAgain')} />}
+                  </button>
+                </li>
+              );
+            })}
+          </ul>
+        </div>
+      ))}
+      {typing && answering !== null && (
+        <form className="flex gap-2" onSubmit={(e) => { e.preventDefault(); if (text.trim()) onType(text.trim()); setText(''); }}>
+          <input value={text} onChange={(e) => setText(e.target.value)} dir="auto" autoFocus autoComplete="off" aria-label={t(L, 'sayAgain')} data-testid="typed-part" className="h-12 min-w-0 flex-1 rounded-full bg-soft px-5" />
+          <Button type="submit" look="soft">{t(L, 'send')}</Button>
+        </form>
+      )}
+      {cmd.notes.map((n, i) => <p key={i} className="text-center font-semibold">{say(L, n)}</p>)}
+      <p aria-live="polite" className="flex min-h-6 items-center justify-center gap-3 text-[15px] text-ink-2">
+        {again ? <span className="font-semibold text-owed">{say(L, again)}</span> : speaking ? <><Wave small />{t(L, 'readingAloud')}</> : recording ? <><Wave small />{t(L, 'listening')}</> : cmd.expiresAt && <Countdown until={cmd.expiresAt} />}
+      </p>
+      <div className="flex gap-2.5">
+        <Button size={62} className="flex-[2]" disabled={acting} onClick={() => onAct('confirm')}>{t(L, 'yes')}</Button>
+        <Button size={62} look="soft" className="flex-1" disabled={acting} onClick={onClose}>{t(L, 'no')}</Button>
+      </div>
+      <div className="-mt-1 flex items-center justify-center gap-1 text-sm text-ink-2">
+        <span>{t(L, 'confirmHint')}</span>
+        {!typing && <IconButton look="plain" icon={Mic} label={t(L, 'sayYesOrNo')} disabled={acting} onClick={() => onSay('')} />}
+        {cmd.input !== 'button' && <IconButton look="plain" icon={RotateCcw} label={t(L, 'again')} disabled={acting} onClick={onAgain} />}
+      </div>
+    </>
+  );
+}
+const Wave = ({ small }: { small?: boolean }) => (
+  <span aria-hidden className={cx('flex items-center justify-center', small ? 'h-6 gap-1' : 'h-22 gap-1.5')}>
+    {Array.from({ length: small ? 16 : 25 }, (_, i) => <span key={i} className={cx('bar rounded-full bg-ink', small ? 'w-0.75' : 'w-1')} style={{ height: `${(20 + 60 * Math.abs(Math.sin(i * 1.7))) * (small ? 0.3 : 1)}px`, animationDelay: `${(i % 7) * 0.13}s` }} />)}
+  </span>
+);
+
+export function VoiceSheet({ L, recording, sending, cmd, error, acting, answering, typing, again, onStop, onAgain, onAnswer, onType, onClose, onAct, onSay, onTypePart }: {
   L: Lang; recording: boolean; sending: boolean; cmd: Command | null; error: Said | null; acting: boolean;
+  answering: string | null; typing: boolean; again: Said | null; onSay: (part: string) => void; onTypePart: (text: string) => void;
   onStop: () => void; onAgain: () => void; onAnswer: () => void; onType: (text: string) => void; onClose: () => void; onAct: (op: 'confirm' | 'cancel' | 'choose', optionId?: string) => void;
 }) {
   const s = cmd?.status;
@@ -57,11 +135,11 @@ export function VoiceSheet({ L, recording, sending, cmd, error, acting, onStop, 
   const valid = field === 'phone' ? /^\+?\d{10,14}$/.test(digits) : field === 'price' ? /^\d{1,7}$/.test(digits) : digits.trim().length > 0;
   const closeButton = <button type="button" onClick={onClose} className="min-h-11 self-center px-6 text-ink-2">{t(L, 'close')}</button>;
   let body: React.ReactNode;
-  if (recording) {
+  if (recording && answering === null) {
     body = (
       <>
         <h3 className="text-center text-lg font-semibold text-ink-2">{t(L, 'listening')}</h3>
-        <div aria-hidden className="flex h-22 items-center justify-center gap-1.5">{Array.from({ length: 25 }, (_, i) => <span key={i} className="bar w-1 rounded-full bg-ink" style={{ height: `${20 + 60 * Math.abs(Math.sin(i * 1.7))}px`, animationDelay: `${(i % 7) * 0.13}s` }} />)}</div>
+        <Wave />
         <button type="button" aria-label={t(L, 'finish')} onClick={onStop} className="grid size-20 place-items-center self-center rounded-full bg-ink text-white"><Square className="size-7 fill-current" aria-hidden /></button>
         {closeButton}
       </>
@@ -133,24 +211,7 @@ export function VoiceSheet({ L, recording, sending, cmd, error, acting, onStop, 
     );
   } else if (s === 'answered') {
     body = <><p dir="auto" className="text-center text-ink-2">”{cmd.transcript}“</p><Answers c={cmd} L={L} /><Button look="soft" size={52} onClick={onClose}>{t(L, 'close')}</Button></>;
-  } else {   // awaiting_confirmation
-    const changes = cmd.actions!.filter((a) => a.kind === 'change');
-    body = (
-      <>
-        {changes.map((a, i) => (
-          <div key={i} className="flex flex-col gap-3">
-            <div className="flex items-center justify-between"><h3 className="text-xl font-bold">{actionAsk(a.type, L)}</h3>{i === 0 && cmd.expiresAt && <Countdown until={cmd.expiresAt} />}</div>
-            {(a.total ?? a.params.amount) != null && <div className="text-center"><Money value={a.total ?? a.params.amount} size={changes.length > 1 ? 40 : 76} /></div>}
-            <Rows rows={actionRows(a, L)} />
-          </div>
-        ))}
-        {cmd.notes.map((n) => <p key={n.code} className="text-center text-sm text-ink-2">{say(L, n)}</p>)}
-        {cmd.transcript && <p dir="auto" className="text-center text-sm text-ink-2">”{cmd.transcript}“</p>}
-        <Button size={62} disabled={acting} onClick={() => onAct('confirm')}><Check className="size-6" aria-hidden />{t(L, 'yes')}</Button>
-        <div className="grid grid-cols-2 gap-3"><Button look="soft" disabled={acting} onClick={onAgain}>{t(L, 'again')}</Button><Button look="soft" disabled={acting} onClick={onClose}>{t(L, 'no')}</Button></div>
-      </>
-    );
-  }
+  } else body = <Confirm {...{ L, cmd, acting, answering, recording, typing, again, onAgain, onClose, onSay }} onAct={onAct} onType={onTypePart} />;   // awaiting_confirmation
   return (
     <div dir="rtl" className="fixed inset-0 z-40 grid place-items-center bg-page/72 p-5 backdrop-blur-lg">
       <div ref={box} tabIndex={-1} role="dialog" aria-modal="true" aria-label={t(L, 'press')} className="flex max-h-[calc(100dvh-2.5rem)] w-full max-w-130 flex-col gap-4 overflow-y-auto rounded-[36px] bg-white px-8 pt-9 pb-7 shadow-dialog outline-none">{body}</div>

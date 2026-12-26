@@ -30,6 +30,9 @@ const schema = z.object({
   GEMINI_MODELS: z.string().default('gemini-3.5-flash-lite,gemini-3.1-flash-lite'),   // tried in this order
   AI_TIMEOUT_MS: z.coerce.number().default(30_000),
   AUDIO_DIR: z.string().default(path.resolve(__dirname, '../../data/audio')),
+  SPEECH_DIR: z.string().default(path.resolve(__dirname, '../../data/speech')),   // sentences that were read aloud
+  GEMINI_SPEECH_MODELS: z.string().default('gemini-3.8-flash-tts,gemini-3.8-flash-lite-tts'),
+  SPEECH_TIMEOUT_MS: z.coerce.number().default(15_000),
   AUDIO_MAX_BYTES: z.coerce.number().default(2 * 1024 * 1024),
   AUDIO_MAX_SECONDS: z.coerce.number().default(30),
   VOICE_TEXT_INPUT: z.enum(['true', 'false']).default('true'),   // text-injection / mock mode
@@ -56,6 +59,7 @@ export const config = {
   corsOrigins: parsed.data.CORS_ORIGINS.split(',').map((s) => s.trim()).filter(Boolean),
   kafkaBrokers: parsed.data.KAFKA_BROKERS.split(',').map((s) => s.trim()),
   geminiModels: parsed.data.GEMINI_MODELS.split(',').map((s) => s.trim()).filter(Boolean),
+  speechModels: parsed.data.GEMINI_SPEECH_MODELS.split(',').map((s) => s.trim()).filter(Boolean),
   voiceTextInput: parsed.data.VOICE_TEXT_INPUT === 'true',
   isTest: parsed.data.NODE_ENV === 'test',
   isProd: parsed.data.NODE_ENV === 'production',

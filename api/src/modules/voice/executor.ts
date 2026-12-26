@@ -74,7 +74,7 @@ export async function attachBill(actions: ResolvedAction[]) {
     a.items = bill.lines.map((l) => {
       const p = products.get(String(l.productId));
       if (p && l.qty > p.stockQty) notes.push({ code: 'LOW_STOCK', text: `Only ${p.stockQty} ${p.unit} of ${p.name} in stock.`, vars: { product: p.name, available: p.stockQty } });
-      return { productId: l.productId ? String(l.productId) : undefined, name: l.name, qty: l.qty, unitPrice: l.unitPrice, lineTotal: lineTotal(l), unit: p?.unit, image: p?.image ?? null };
+      return { lineId: String(l._id), productId: l.productId ? String(l.productId) : undefined, name: l.name, qty: l.qty, unitPrice: l.unitPrice, lineTotal: lineTotal(l), unit: p?.unit, image: p?.image ?? null };
     });
   }
   return notes;

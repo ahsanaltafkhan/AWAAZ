@@ -40,10 +40,15 @@ test('counter: cash sale with change, a held bill, and a bill in the khata', asy
   await expect(bill.getByText('2 × 80')).toBeVisible();
   await bill.getByRole('button', { name: 'کھاتے میں' }).click();
   await page.getByRole('dialog').getByRole('button', { name: /احمد/ }).click();
-  await expect(page.getByRole('heading', { name: 'کھاتے میں لکھیں؟' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'احمد کے کھاتے میں لکھوں؟' })).toBeVisible();
+  await page.getByRole('dialog').getByRole('button', { name: /آلو/ }).click();   // only this part again: three kilo, not two
+  await page.getByTestId('typed-part').fill('3');
+  await page.getByTestId('typed-part').press('Enter');
+  await expect(page.getByRole('dialog').getByText('240', { exact: true })).toBeVisible();
+  await page.screenshot({ path: '../docs/report/screenshots/app/3-confirm.png' });
   expect((await call(page, 'GET', '/invoices')).items).toHaveLength(1);
   await page.getByRole('button', { name: 'ہاں، کر دو' }).click();
   await expect(bill.getByText('سامان دبائیں یا بولیں')).toBeVisible();
   expect((await call(page, 'GET', '/invoices')).items).toHaveLength(2);
-  expect((await call(page, 'GET', '/products?q=آلو')).items[0].stockQty).toBe(6);
+  expect((await call(page, 'GET', '/products?q=آلو')).items[0].stockQty).toBe(5);
 });

@@ -5,6 +5,8 @@
 //   GET  /voice/commands/:id             one command (with the raw AI output, for transparency)
 //   POST /voice/commands/:id/confirm     the ONLY way a business change is executed
 //   POST /voice/commands/:id/cancel
+//   POST /voice/commands/:id/answer      a spoken yes or no, or one part of the confirmation said again
+//   POST /voice/speak                    a sentence of the screen read aloud (WAV)
 //   POST /voice/commands/:id/choose      pick a customer/product for an ambiguous name
 import crypto from 'node:crypto';
 import fs from 'node:fs';
@@ -25,6 +27,9 @@ import { checkWav } from './audio';
 import { speechToText } from './speech';
 import { CATALOGUE, isChange, validateIntent, type ActionType } from './catalogue';
 import { decide, deleteAudio, toView } from './pipeline';
+import { sayAgain } from './sayAgain';
+import { speak } from './speak';
+import { yesOrNo } from './yesNo';
 import { Customer } from '../customers/customer.model';
 import { Product } from '../products/product.model';
 
@@ -174,6 +179,12 @@ voiceRouter.post('/speech', audioUpload, async (req, res) => {
   res.json({ transcript: await speechToText(wav, business?.language ?? 'ur') });
 });
 
+voiceRouter.post('/speak', async (req, res) => {
+  const { text } = parse(z.object({ text: z.string().trim().min(1).max(600) }).strict(), req.body);
+  const wav = await speak(text);
+  res.type('audio/wav').send(wav);
+});
+
 voiceRouter.get('/commands', async (req, res) => {
   const { limit } = parse(z.object({ limit: z.coerce.number().int().min(1).max(50).default(20) }), req.query);
   const items = await VoiceCommand.find({}).sort({ createdAt: -1 }).limit(limit).lean();
@@ -188,8 +199,8 @@ async function load(id: string) {
 
 voiceRouter.get('/commands/:id', async (req, res) => { res.json(toView(await load(req.params.id), true)); });
 
-voiceRouter.post('/commands/:id/confirm', async (req, res) => {
-  const cmd = await load(req.params.id);
+/** The ONLY way a business change is executed: by the button or by a spoken yes. */
+async function confirm(cmd: any) {
   // One atomic step: only a pending, unexpired action can be confirmed, and only once.
   const pending = await PendingAction.findOneAndUpdate(
     { commandId: cmd._id, status: 'pending', expiresAt: { $gt: new Date() } },
@@ -217,16 +228,34 @@ voiceRouter.post('/commands/:id/confirm', async (req, res) => {
     await cmd.save();
     throw new AppError(503, 'VOICE_UNAVAILABLE', 'Could not confirm right now. Please try again.');
   }
-  res.status(202).json(toView(cmd));
-});
+  return cmd;
+}
+voiceRouter.post('/commands/:id/confirm', async (req, res) => { res.status(202).json(toView(await confirm(await load(req.params.id)))); });
 
-voiceRouter.post('/commands/:id/cancel', async (req, res) => {
-  const cmd = await load(req.params.id);
+async function cancel(cmd: any) {
   if (!OPEN_STATUSES.includes(cmd.status)) throw new AppError(409, 'NOT_CANCELLABLE', 'This command can no longer be cancelled');
   await PendingAction.updateOne({ commandId: cmd._id, status: 'pending' }, { status: 'cancelled' });
   cmd.status = 'cancelled';
   await cmd.save();
-  res.json(toView(cmd));
+  return cmd;
+}
+voiceRouter.post('/commands/:id/cancel', async (req, res) => { res.json(toView(await cancel(await load(req.params.id)))); });
+
+// The spoken answer to a confirmation: "yes" or "no", or, with `part`, one row said again.
+const PART = /^\d:(items\[\d{1,2}\]|bill\[\d{1,2}\]|[a-zA-Z]{2,20})$/;
+const answerSchema = z.object({ text: z.string().trim().min(1).max(200).optional(), part: z.string().regex(PART).optional() }).strict();
+voiceRouter.post('/commands/:id/answer', audioUpload, async (req, res) => {
+  const audio = req.file ? await fs.promises.readFile(req.file.path).finally(() => fs.promises.rm(req.file!.path, { force: true })) : null;
+  const body = parse(answerSchema, req.body ?? {});
+  const cmd = await load(String(req.params.id));
+  if (toView(cmd).status !== 'awaiting_confirmation') throw new AppError(409, 'NOT_AWAITING_CONFIRMATION', 'This command is not waiting for confirmation');
+  if (!audio && !body.text) throw Errors.badRequest('Send an audio recording');
+  if (!audio && !config.voiceTextInput) throw new AppError(403, 'TEXT_INPUT_DISABLED', 'Text input is disabled; send audio');
+  const said = audio ? await speechToText(audio, cmd.language) : body.text!;
+  if (body.part) return void res.json(toView(await sayAgain(cmd, body.part, said)));
+  const answer = yesOrNo(said);
+  if (answer === 'unclear') throw new AppError(422, 'SAY_YES_OR_NO', 'Please say yes or no');
+  res.json(toView(await (answer === 'yes' ? confirm(cmd) : cancel(cmd))));
 });
 
 voiceRouter.post('/commands/:id/choose', async (req, res) => {

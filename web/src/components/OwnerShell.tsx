@@ -4,14 +4,15 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { usePathname, useRouter } from 'next/navigation';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { Check, Keyboard, Mic } from 'lucide-react';
+import { Check, Keyboard, Mic, Volume2 } from 'lucide-react';
 import { api, ApiError, logout } from '@/lib/api';
-import { num, t, type Lang, type Word } from '@/lib/i18n';
+import { num, say, t, type Lang, type Word } from '@/lib/i18n';
 import { useMe, useSession } from '@/lib/session';
 import { useRecorder } from '@/lib/recorder';
 import { useSocketEvent } from '@/lib/socket';
+import { speak, stopSpeaking, useSpeaking } from '@/lib/speak';
 import type { Chat } from './chat';
-import { CommandMessages, VoiceSheet, isBusy, type Command } from './command';
+import { CommandMessages, VoiceSheet, isBusy, spoken, type Command } from './command';
 import { Navbar } from './Navbar';
 import { Button, IconButton, Loaded, Popover, cx, useToggle } from './ui';
 
@@ -47,8 +48,11 @@ export function OwnerShell({ children }: { children: ReactNode }) {
   const [sending, setSending] = useState(false);
   const [acting, setActing] = useState(false);
   const [replyTo, setReplyTo] = useState<string | null>(null);
+  const [answering, setAnswering] = useState<string | null>(null);   // the confirmation's part being said again; '' is yes or no
+  const [again, setAgain] = useState<{ code: string } | null>(null);
   const [micBlocked, setMicBlocked] = useState(false);
   const [toast, setToast] = useState<string | null>(null);
+  const typing = !!me.data?.typing || micBlocked;
   const customer = useRef<string | null>(null);
   const setCustomer = useCallback((id: string | null) => { customer.current = id; }, []);
   const done = useCallback((text?: string) => setToast(text ?? t(L, 'executed')), [L]);
@@ -83,24 +87,64 @@ export function OwnerShell({ children }: { children: ReactNode }) {
     setSending(true); setError(null); setCmd(null); setSheet(true);
     try { receive(await api<Command>('/voice/actions', { method: 'POST', json: { type, params, ...ids } })); } catch (e) { fail(e); } finally { setSending(false); }
   }, [receive]);
+  // A spoken answer to the confirmation. If it was not clear the question stays; it is never taken as yes.
+  const answer = useCallback(async (input: { audio?: Blob; text?: string }) => {
+    const part = answeringNow.current, id = cmdNow.current?.id;
+    if (part === null || !id) return;
+    setActing(true); setAgain(null);
+    try {
+      const form = new FormData();
+      if (input.audio) form.set('audio', input.audio, 'answer.wav');
+      if (input.text) form.set('text', input.text);
+      if (part) form.set('part', part);
+      receive(await api<Command>(`/voice/commands/${id}/answer`, { method: 'POST', body: form }));
+    } catch (e) {
+      const why = { code: e instanceof ApiError ? e.code : 'FAILED' };
+      setAgain(why);
+      if (input.audio) void speak(say(L, why)).then((read) => { if (read && cmdNow.current?.id === id) latestSay.current(part); });   // ask the same thing again
+    } finally { setActing(false); setAnswering(null); }
+  }, [receive, L]);
+  const latestSay = useRef<(part: string) => void>(() => undefined);
+  const answeringNow = useRef(answering), cmdNow = useRef(cmd);
+  answeringNow.current = answering;
+  cmdNow.current = cmd;
   // The recorder keeps the callback it was started with. Going through a ref makes it use the latest
   // send(), so an answer to a question keeps its replyTo (the state changes after start() is called).
   const latestSend = useRef(send);
   latestSend.current = send;
   const rec = useRecorder(
-    useCallback((audio: Blob) => void latestSend.current({ audio }), []),
-    useCallback(() => { setSheet(true); setError({ code: 'MIC_BLOCKED' }); setMicBlocked(true); }, []),
+    useCallback((audio: Blob) => void (answeringNow.current === null ? latestSend.current({ audio }) : answer({ audio })), [answer]),
+    useCallback(() => { setMicBlocked(true); if (answeringNow.current === null) { setSheet(true); setError({ code: 'MIC_BLOCKED' }); } }, []),
   );
-  const listen = (answerTo: string | null = null) => { setError(null); setCmd(answerTo ? cmd : null); setReplyTo(answerTo); setSheet(true); void rec.start(); };
+  const listen = (answerTo: string | null = null) => { stopSpeaking(); setAnswering(null); setAgain(null); setError(null); setCmd(answerTo ? cmd : null); setReplyTo(answerTo); setSheet(true); void rec.start(); };
   async function act(op: 'confirm' | 'cancel' | 'choose', optionId?: string) {
     setActing(true);
     try { receive(await api<Command>(`/voice/commands/${cmd!.id}/${op}`, { method: 'POST', json: optionId ? { optionId } : {} })); } catch (e) { fail(e); } finally { setActing(false); }
   }
+  function sayPart(part: string) {
+    stopSpeaking(); setAgain(null); setAnswering(part);
+    answeringNow.current = part;   // the recorder's callbacks read this before the next draw
+    if (!typing) void rec.start(true);
+  }
   function close() {
+    stopSpeaking(); setAnswering(null); setAgain(null);
     rec.stop(false);
     setSheet(false); setError(null);
     if (cmd && WAITING.includes(cmd.status)) void act('cancel');
   }
+
+  // Read aloud what the window asks or answers. After a question asked by voice, listen for the yes or no.
+  const words = sheet && cmd && !sending ? spoken(cmd, L) : null;
+  const byVoice = cmd?.input === 'audio' && cmd.status === 'awaiting_confirmation';
+  latestSay.current = sayPart;
+  useEffect(() => {
+    if (!words) return;
+    let here = true;
+    void speak(words).then((read) => { if (here && read && byVoice && answeringNow.current === null) latestSay.current(''); });
+    return () => { here = false; stopSpeaking(); };
+  }, [words, byVoice]);
+  // Quiet: nothing was said, so the window is waiting for a button again.
+  useEffect(() => { if (!rec.recording && !acting && !typing) { const i = setTimeout(() => { if (!rec.recording) setAnswering(null); }, 800); return () => clearTimeout(i); } }, [rec.recording, acting]);   // eslint-disable-line react-hooks/exhaustive-deps
 
   // A finished command closes the sheet. In the khata, the customer it was about is opened.
   useEffect(() => {
@@ -116,8 +160,7 @@ export function OwnerShell({ children }: { children: ReactNode }) {
 
   const latestListen = useRef(listen);
   latestListen.current = listen;
-  const typing = !!me.data?.typing || micBlocked;
-  const shell = useMemo<Shell>(() => ({
+    const shell = useMemo<Shell>(() => ({
     L, shopName: business?.name ?? '', typing, setCustomer, done, ask, listen: () => latestListen.current(), type: (text) => void latestSend.current({ text }),
   }), [L, business?.name, typing, setCustomer, done, ask]);
   const history = useToggle();
@@ -131,7 +174,7 @@ export function OwnerShell({ children }: { children: ReactNode }) {
           onPick={(language) => void api('/business/language', { method: 'PUT', json: { language } }).then(() => qc.invalidateQueries({ queryKey: ['me'] }))} />
         <div className="flex flex-1 flex-wrap gap-6 px-6 py-5">{children}</div>
       </div>
-      {sheet && <VoiceSheet L={L} recording={rec.recording} sending={sending} cmd={cmd} error={error} acting={acting}
+      {sheet && <VoiceSheet L={L} recording={rec.recording} sending={sending} cmd={cmd} error={error} acting={acting} answering={answering} typing={typing} again={again} onSay={sayPart} onTypePart={(text) => void answer({ text })}
         onStop={() => rec.stop()} onAgain={() => listen()} onAnswer={() => listen(cmd!.id)} onType={(text) => void send({ text, replyTo: cmd!.id })} onClose={close} onAct={(op, id) => void act(op, id)} />}
       {toast && <p role="status" dir="rtl" className="fixed bottom-28 left-1/2 z-50 flex -translate-x-1/2 items-center gap-2 rounded-full bg-ink px-6 py-3 font-semibold text-white shadow-dialog"><Check className="size-5" aria-hidden />{toast}</p>}
       <History L={L} open={history.open} onClose={history.hide} />
@@ -167,7 +210,7 @@ export const Side = ({ children, basis, className, label }: { children: ReactNod
 /** The round black microphone and an example of what can be said on this screen. */
 function VoiceBar({ example }: { example: Word }) {
   const { L, listen, typing, type } = useShell();
-  const box = useToggle();
+  const box = useToggle(), speaking = useSpeaking();
   return (
     <div className="sticky bottom-5 z-10 mt-auto flex flex-col items-center gap-2 pt-3.5">
       {typing && box.open && (
@@ -184,6 +227,7 @@ function VoiceBar({ example }: { example: Word }) {
       <div className="flex max-w-full items-center gap-4.5 rounded-[40px] bg-white p-2 shadow-bar">
         <IconButton look="main" size={64} icon={Mic} label={t(L, 'press')} onClick={listen} />
         <div className="flex min-w-0 flex-col pe-6.5"><span className="text-[13px] text-ink-2">{t(L, 'holdAndSpeak')}</span><span className="text-[17px] font-semibold">{t(L, example)}</span></div>
+        <IconButton size={52} icon={Volume2} label={t(L, 'hearExample')} aria-pressed={speaking === t(L, example)} onClick={() => (speaking ? stopSpeaking() : void speak(t(L, example)))} />
         {typing && <IconButton size={52} icon={Keyboard} label="Type instead (testing)" onClick={() => (box.open ? box.hide() : box.show())} />}
       </div>
     </div>

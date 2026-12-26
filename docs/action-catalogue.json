@@ -199,6 +199,24 @@
               "kind": "money",
               "description": "price per unit in rupees, only if the owner said it",
               "required": false
+            },
+            "unit": {
+              "kind": "enum",
+              "values": [
+                "piece",
+                "packet",
+                "kg",
+                "gram",
+                "litre",
+                "metre",
+                "dozen",
+                "box",
+                "bag",
+                "bottle",
+                "suit"
+              ],
+              "description": "only if the owner said a unit: \"250 gram\" is qty 250, unit gram; \"half a kilo\" is qty 0.5, unit kg",
+              "required": false
             }
           },
           "description": "items sold",
@@ -355,6 +373,24 @@
           "kind": "qty",
           "description": "new quantity",
           "required": true
+        },
+        "unit": {
+          "kind": "enum",
+          "values": [
+            "piece",
+            "packet",
+            "kg",
+            "gram",
+            "litre",
+            "metre",
+            "dozen",
+            "box",
+            "bag",
+            "bottle",
+            "suit"
+          ],
+          "description": "only if the owner said a unit: \"250 gram\" is qty 250, unit gram; \"half a kilo\" is qty 0.5, unit kg",
+          "required": false
         }
       }
     },

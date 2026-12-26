@@ -57,6 +57,20 @@ export async function deleteAudio(cmd: any) {
   cmd.audioDeletedAt = new Date();
 }
 
+/** Removes the finished bill actions, and moves the owner's choices and the shown actions to their new places. */
+function dropBillActions(cmd: any, shown: { kind: string; index: number }[]) {
+  const real = (cmd.intentActions as ValidatedAction[]).filter((a) => a.kind !== 'none');
+  const kept = real.map((a, i) => (a.kind === 'bill' ? -1 : i)).filter((i) => i >= 0);
+  cmd.intentActions = kept.map((i) => real[i]);
+  cmd.overrides = Object.fromEntries(Object.entries(cmd.overrides ?? {}).flatMap(([k, v]) => {
+    const [i, ...path] = k.split(':'), at = kept.indexOf(Number(i));
+    return at < 0 ? [] : [[`${at}:${path.join(':')}`, v]];
+  }));
+  for (const a of shown) a.index = kept.indexOf(a.index);
+  cmd.markModified('intentActions');
+  cmd.markModified('overrides');
+}
+
 /** Decide what happens next for an interpreted command (also re-run after the owner picks a choice). */
 export async function decide(cmd: any) {
   const res = await resolve(cmd.intentActions as ValidatedAction[], cmd.overrides ?? {}, cmd.chatCustomerId ? String(cmd.chatCustomerId) : undefined);
@@ -69,8 +83,7 @@ export async function decide(cmd: any) {
   try {
     if (bill.length) {
       await executeBill(bill);
-      cmd.intentActions = (cmd.intentActions as ValidatedAction[]).filter((a) => a.kind !== 'bill');   // done: never again for this command
-      cmd.markModified('intentActions');
+      dropBillActions(cmd, res.actions);   // done: never again for this command
     }
     notes.push(...await attachBill(res.actions));
   } catch (err) {
