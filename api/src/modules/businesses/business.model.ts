@@ -12,6 +12,7 @@ const businessSchema = new Schema(
     nameTranscript: { type: String, maxlength: 300 },   // what the owner actually said
     language: { type: String, enum: LANGUAGES },
     onboarded: { type: Boolean, default: false },
+    ordersClosed: { type: Boolean, default: false },   // the owner takes no online orders for a while
     invoiceSeq: { type: Number, default: 0 },          // atomic per-tenant invoice counter
   },
   { timestamps: true },

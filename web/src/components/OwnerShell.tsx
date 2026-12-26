@@ -4,17 +4,19 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { usePathname, useRouter } from 'next/navigation';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { Check, Keyboard, Mic, Volume2 } from 'lucide-react';
+import { Check } from 'lucide-react';
 import { api, ApiError, logout } from '@/lib/api';
 import { num, say, t, type Lang, type Word } from '@/lib/i18n';
 import { useMe, useSession } from '@/lib/session';
 import { useRecorder } from '@/lib/recorder';
 import { useSocketEvent } from '@/lib/socket';
-import { speak, stopSpeaking, useSpeaking } from '@/lib/speak';
+import { speak, stopSpeaking } from '@/lib/speak';
+import { chime, type Order } from '@/lib/orders';
 import type { Chat } from './chat';
 import { CommandMessages, VoiceSheet, isBusy, spoken, type Command } from './command';
 import { Navbar } from './Navbar';
-import { Button, IconButton, Loaded, Popover, cx, useToggle } from './ui';
+import { VoiceBar } from './VoiceBar';
+import { Loaded, Popover, cx, useToggle } from './ui';
 
 interface Shell { L: Lang; shopName: string; listen: () => void; type: (text: string) => void; typing: boolean; setCustomer: (id: string | null) => void; done: (text?: string) => void;
   /** The same change as a voice command, asked with a button: opens the confirmation. */
@@ -37,9 +39,11 @@ export function OwnerShell({ children }: { children: ReactNode }) {
   }, [session, isOwner, business, router]);
 
   const chats = useQuery({ queryKey: ['chats'], queryFn: () => api<{ items: Chat[] }>('/chats'), enabled: isOwner });
+  const orders = useQuery({ queryKey: ['orders'], queryFn: () => api<{ closed: boolean; items: Order[] }>('/orders'), enabled: isOwner });
   const refresh = useCallback(() => { void qc.invalidateQueries(); }, [qc]);   // only what is on screen is fetched again
   useSocketEvent('message', refresh);
   useSocketEvent('business.updated', refresh);
+  useSocketEvent('order', useCallback((o: { change: string }) => { if (o.change === 'new') chime(); refresh(); }, [refresh]));
 
   // ---- one voice command at a time
   const [sheet, setSheet] = useState(false);
@@ -169,7 +173,7 @@ export function OwnerShell({ children }: { children: ReactNode }) {
   return (
     <ShellContext value={shell}>
       <div lang={L} dir="ltr" className="flex min-h-dvh flex-col">
-        <Navbar L={L} shopName={business.name ?? ''} path={path} chats={chats.data?.items ?? []} onHistory={history.show}
+        <Navbar L={L} shopName={business.name ?? ''} path={path} chats={chats.data?.items ?? []} orders={orders.data?.items.filter((o) => o.status === 'new') ?? []} onHistory={history.show}
           onSignOut={() => void logout().then(() => router.replace('/'))}
           onPick={(language) => void api('/business/language', { method: 'PUT', json: { language } }).then(() => qc.invalidateQueries({ queryKey: ['me'] }))} />
         <div className="flex flex-1 flex-wrap gap-6 px-6 py-5">{children}</div>
@@ -199,37 +203,11 @@ function History({ L, open, onClose }: { L: Lang; open: boolean; onClose: () => 
 
 // ---------------------------------------------------------------- page parts
 /** The middle column. The voice bar stays at its bottom. */
-export const Main = ({ children, example }: { children: ReactNode; example: Word }) => (
-  <main dir="rtl" className="flex min-h-[calc(100dvh-116px)] min-w-0 flex-[999_1_500px] flex-col gap-4">{children}<VoiceBar example={example} /></main>
-);
+export function Main({ children, example }: { children: ReactNode; example: Word }) {
+  const { L, listen, typing, type } = useShell();
+  return <main dir="rtl" className="flex min-h-[calc(100dvh-116px)] min-w-0 flex-[999_1_500px] flex-col gap-4">{children}<VoiceBar L={L} example={example} typing={typing} onMic={listen} onType={type} /></main>;
+}
 /** A side column as high as the window, with its own scrolling. */
 export const Side = ({ children, basis, className, label }: { children: ReactNode; basis: number; className?: string; label: string }) => (
   <aside dir="rtl" aria-label={label} style={{ flexBasis: basis }} className={cx('flex min-w-0 grow flex-col rounded-card bg-white shadow-card lg:sticky lg:top-24 lg:h-[calc(100dvh-116px)] lg:self-start', className)}>{children}</aside>
 );
-
-/** The round black microphone and an example of what can be said on this screen. */
-function VoiceBar({ example }: { example: Word }) {
-  const { L, listen, typing, type } = useShell();
-  const box = useToggle(), speaking = useSpeaking();
-  return (
-    <div className="sticky bottom-5 z-10 mt-auto flex flex-col items-center gap-2 pt-3.5">
-      {typing && box.open && (
-        <form className="flex w-full max-w-130 gap-2 rounded-full bg-white p-2 shadow-bar" onSubmit={(e) => {
-          e.preventDefault();
-          const input = e.currentTarget.elements.namedItem('text') as HTMLInputElement;
-          if (input.value.trim()) type(input.value.trim());
-          input.value = '';
-        }}>
-          <input name="text" dir="auto" autoFocus autoComplete="off" aria-label={t(L, 'writeMessage')} data-testid="command-text" className="h-11 min-w-0 flex-1 rounded-full bg-soft px-5" />
-          <Button type="submit" size={44}>{t(L, 'send')}</Button>
-        </form>
-      )}
-      <div className="flex max-w-full items-center gap-4.5 rounded-[40px] bg-white p-2 shadow-bar">
-        <IconButton look="main" size={64} icon={Mic} label={t(L, 'press')} onClick={listen} />
-        <div className="flex min-w-0 flex-col pe-6.5"><span className="text-[13px] text-ink-2">{t(L, 'holdAndSpeak')}</span><span className="text-[17px] font-semibold">{t(L, example)}</span></div>
-        <IconButton size={52} icon={Volume2} label={t(L, 'hearExample')} aria-pressed={speaking === t(L, example)} onClick={() => (speaking ? stopSpeaking() : void speak(t(L, example)))} />
-        {typing && <IconButton size={52} icon={Keyboard} label="Type instead (testing)" onClick={() => (box.open ? box.hide() : box.show())} />}
-      </div>
-    </div>
-  );
-}

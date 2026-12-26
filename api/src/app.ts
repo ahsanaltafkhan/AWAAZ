@@ -23,6 +23,7 @@ import { chatRouter } from './modules/chat/chat.module';
 import { voiceMessageRouter } from './modules/chat/voiceMessages';
 import { billRouter } from './modules/bills/bill.module';
 import { searchRouter } from './modules/search/search.routes';
+import { orderRouter } from './modules/orders/order.routes';
 import { portalRouter } from './modules/portal/portal.routes';
 
 export function createApp() {
@@ -63,6 +64,7 @@ export function createApp() {
   v1.use('/inventory', owner, inventoryRouter);
   v1.use('/search', owner, searchRouter);
   v1.use('/bills', owner, billRouter);
+  v1.use('/orders', owner, orderRouter);
   v1.use('/invoices', owner, invoiceRouter);
   v1.use('/payments', owner, paymentRouter);
   v1.use('/reminders', owner, reminderRouter);

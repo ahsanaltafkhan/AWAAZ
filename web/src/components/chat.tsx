@@ -8,11 +8,12 @@ import { ApiError, api, apiBlob } from '@/lib/api';
 import { useRecorder } from '@/lib/recorder';
 import { stopSpeaking } from '@/lib/speak';
 import { cardTitle, num, say, t, wordIn, type Lang } from '@/lib/i18n';
+import { orderSays } from '@/lib/orders';
 import { Avatar, Button, Money, ProductImage, cx } from './ui';
 
 export interface Message {
   id: string; businessId: string; customerId: string; from: 'owner' | 'customer'; type: string; text: string | null; amount: number | null;
-  seconds: number | null; state: 'open' | 'accepted' | 'refused' | null; seen: boolean;
+  seconds: number | null; state: 'open' | 'accepted' | 'refused' | null; orderChange?: string | null; seen: boolean;
   items: { name: string; qty: number; image?: string | null }[]; invoiceNumber: string | null; invoiceStatus: 'paid' | 'partly_paid' | 'unpaid' | 'cancelled' | null; invoiceBalance: number | null; createdAt: string;
 }
 export interface Chat { id: string; name: string; phone: string | null; due: number; unread: number; promiseDate?: string | null; online?: boolean; last: Message | null }
@@ -21,7 +22,8 @@ const time = (iso: string) => {
   const d = new Date(iso), today = new Date().toDateString() === d.toDateString();
   return today ? d.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' }) : d.toLocaleDateString('en-GB', { day: 'numeric', month: 'numeric' });
 };
-const preview = (m: Message | null, L: Lang) => (!m ? '' : m.type === 'text' ? m.text : m.type === 'voice' ? t(L, 'voiceMessage') : m.type === 'claim.paid' ? `${t(L, 'paidClaim')} · ${num(m.amount)}` : `${cardTitle(m.type, L)}${m.amount ? ` · ${num(m.amount)}` : ''}`);
+const titleOf = (m: Message, L: Lang) => (m.orderChange ? t(L, orderSays(m.orderChange)) : cardTitle(m.type, L));
+const preview = (m: Message | null, L: Lang) => (!m ? '' : m.type === 'text' ? m.text : m.type === 'voice' ? t(L, 'voiceMessage') : m.type === 'claim.paid' ? `${t(L, 'paidClaim')} · ${num(m.amount)}` : `${titleOf(m, L)}${m.amount ? ` · ${num(m.amount)}` : ''}`);
 
 export function ChatLayout({ L, chatOpen, sidebar, children }: { L: Lang; chatOpen: boolean; sidebar: ReactNode; children: ReactNode }) {
   return (
@@ -148,14 +150,14 @@ function MessageBubble({ m, me, L, owner, base, ...act }: { m: Message; me: 'own
   return (
     <div className={side}>
       <article className={cx(bubble(mine, true), me === 'owner' ? 'w-55' : 'w-85', '!max-w-full')}>
-        <div className="flex items-center justify-between"><h3 className={cx('font-semibold', bill && pictures.length > 0 && 'sr-only')}>{cardTitle(m.type, L)}</h3>
+        <div className="flex items-center justify-between"><h3 className={cx('font-semibold', bill && pictures.length > 0 && 'sr-only')}>{titleOf(m, L)}</h3>
           {bill && pictures.length > 0 && <span className="flex gap-2.5">{pictures.map((i, k) => <ProductImage key={k} image={i.image} name={i.name} size={32} />)}</span>}
           <span className="num text-[13px] text-ink-2">{m.invoiceNumber}</span></div>
         <div className="flex items-center justify-between gap-3">
           <Money value={m.amount} size={26} tone={m.type === 'payment.recorded' ? 'got' : undefined} />
           {bill && m.invoiceStatus && <span className={cx('text-[15px] font-semibold', m.invoiceStatus === 'paid' ? 'text-got' : open && 'text-owed')}>{m.invoiceStatus === 'unpaid' ? t(L, 'left') : m.invoiceStatus === 'partly_paid' ? <>{t(L, 'left')} <span className="num">{num(m.invoiceBalance)}</span></> : t(L, m.invoiceStatus)}</span>}
         </div>
-        {bill && !pictures.length && m.items.length > 0 && <p className="text-[15px]">{m.items.map((i) => `${i.name} × ${i.qty}`).join('، ')}</p>}
+        {(m.orderChange || (bill && !pictures.length)) && m.items.length > 0 && <p className="text-[15px]">{m.items.map((i) => `${i.name} × ${i.qty}`).join('، ')}</p>}
         {m.text && <p dir="auto" className="text-[15px] text-ink-2">{m.text}</p>}
         {ticks}
         {act.reply && act.paid && bill && m.invoiceNumber && open && <BillReplies L={L} number={m.invoiceNumber} status={m.invoiceStatus as 'unpaid' | 'partly_paid'} reply={act.reply} paid={() => act.paid!(m.invoiceBalance!)} />}

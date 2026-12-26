@@ -17,6 +17,7 @@ import { AppError } from '../../platform/errors';
 import { normalizeName } from '../../platform/text';
 import { dateOf } from '../../platform/time';
 import { cancelInvoice, cancelPayment, ledger, openKhata } from '../khata/khata.module';
+import { changeOrderLine, moveOrder, ownerOrders, setOrdersClosed } from '../orders/order.service';
 import type { Message, ResolvedAction } from './resolver';
 
 export interface ActionResult { type: string; ok: boolean; ref?: Record<string, unknown>; error?: { code: string; message: string } }
@@ -30,6 +31,7 @@ export async function answerQueries(actions: ResolvedAction[]) {
     switch (a.type) {
       case 'customer.account': data = await ledger(a.customer!.id!); break;
       case 'customer.search': data = await searchCustomers(p.query ?? undefined, 10); break;
+      case 'report.orders': data = (await ownerOrders()).items.filter((o) => o.status !== 'delivered'); break;
       case 'report.shopping': data = await shoppingList(); break;
       case 'product.search': data = await searchProducts(p.query ?? undefined, 10); break;
       case 'invoice.search':
@@ -165,6 +167,13 @@ export async function executeChanges(actions: ResolvedAction[], voiceCommandId: 
         case 'claim.refuse': await refusePaid(a.entry!.id); break;
         case 'invoice.cancel': ref = { cancellationId: String((await cancelInvoice({ id: a.entry!.id, reason: p.reason, voiceCommandId }))._id) }; break;
         case 'payment.cancel': ref = { cancellationId: String((await cancelPayment({ id: a.entry!.id, reason: p.reason, voiceCommandId }))._id) }; break;
+        case 'order.finished': case 'order.change': await changeOrderLine({ id: a.entry!.id, productId: a.product!.id!, qty: a.type === 'order.finished' ? 0 : p.qty }); break;
+        case 'order.accept': case 'order.refuse': case 'order.ready': case 'order.onway': case 'order.delivered': {
+          const o = await moveOrder({ id: a.entry!.id, to: a.order!.to!, by: 'owner', reason: p.reason ?? undefined, voiceCommandId, ...(['order.accept', 'order.delivered'].includes(a.type) && { expectedTotal: a.total }) });
+          ref = { orderId: o.id, status: o.status, invoiceNumber: o.invoiceNumber };
+          break;
+        }
+        case 'orders.close': case 'orders.open': await setOrdersClosed(a.type === 'orders.close'); break;
         case 'reminder.send': {
           const r = await sendReminder({ customerId: await customerId(a), voiceCommandId });
           ref = { reminderId: String(r._id), amountDue: r.amountDue };

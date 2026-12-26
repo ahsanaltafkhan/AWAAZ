@@ -2,7 +2,7 @@
 // Reads a sentence of the screen aloud. The server makes the audio (POST /voice/speak). Only one sentence plays
 // at a time, and if there is no sound for any reason the screen simply goes on without it.
 import { isValidElement, useSyncExternalStore, type ReactNode } from 'react';
-import { apiBlob } from './api';
+import { apiBlob, loadSession } from './api';
 
 let playing: string | null = null, audio: HTMLAudioElement | null = null, turn = 0;
 const listeners = new Set<() => void>();
@@ -15,7 +15,7 @@ export async function speak(text: string): Promise<boolean> {
   const mine = turn;
   let url = '';
   try {
-    const wav = await apiBlob('/voice/speak', { method: 'POST', json: { text } });
+    const wav = await apiBlob(loadSession()?.role === 'customer' ? '/portal/speak' : '/voice/speak', { method: 'POST', json: { text } });
     if (mine !== turn) return false;
     url = URL.createObjectURL(wav);
     audio = new Audio(url);

@@ -732,5 +732,16 @@
     "params": {}
    }
   ]
- }
+ },
+  {"say": {"ur": "ثنا کا آرڈر قبول ہے، دودھ نہیں ہے", "pa": "ثنا دا آرڈر قبول اے، دُدھ نئیں اے", "ps": "د ثنا آرډر قبول دی، شیدې نشته", "sd": "ثنا جو آرڊر قبول آهي، کير ناهي", "skr": "ثنا دا آرڈر قبول ہے، کھیر کائنی"}, "english": "Sana's order is accepted, there is no milk", "actions": [{"type": "order.accept", "params": {"customerName": "ثنا"}}, {"type": "order.finished", "params": {"customerName": "ثنا", "productName": "دودھ"}}]},
+  {"say": {"ur": "ثنا کا آرڈر قبول ہے", "pa": "ثنا دا آرڈر قبول اے", "ps": "د ثنا آرډر قبول دی", "sd": "ثنا جو آرڊر قبول آهي", "skr": "ثنا دا آرڈر قبول ہے"}, "english": "Sana's order is accepted", "actions": [{"type": "order.accept", "params": {"customerName": "ثنا"}}]},
+  {"say": {"ur": "ثنا کا آرڈر نہیں کر سکتا", "pa": "ثنا دا آرڈر نئیں کر سکدا", "ps": "د ثنا آرډر نه شم کولی", "sd": "ثنا جو آرڊر نٿو ڪري سگهان", "skr": "ثنا دا آرڈر نہیں کر سڳدا"}, "english": "I cannot do Sana's order", "actions": [{"type": "order.refuse", "params": {"customerName": "ثنا"}}]},
+  {"say": {"ur": "ثنا کے آرڈر میں آلو ایک کلو کر دو", "pa": "ثنا دے آرڈر وچ آلو اک کلو کر دیو", "ps": "د ثنا په آرډر کې الوګان یو کیلو کړه", "sd": "ثنا جي آرڊر ۾ پٽاٽا هڪ ڪلو ڪري ڇڏيو", "skr": "ثنا دے آرڈر اِچ آلو ہک کلو کر ݙیو"}, "english": "in Sana's order make the potatoes one kilo", "actions": [{"type": "order.change", "params": {"customerName": "ثنا", "productName": "آلو", "qty": 1, "unit": "kg"}}]},
+  {"say": {"ur": "ثنا کا آرڈر تیار ہے", "pa": "ثنا دا آرڈر تیار اے", "ps": "د ثنا آرډر تیار دی", "sd": "ثنا جو آرڊر تيار آهي", "skr": "ثنا دا آرڈر تیار ہے"}, "english": "Sana's order is ready", "actions": [{"type": "order.ready", "params": {"customerName": "ثنا"}}]},
+  {"say": {"ur": "ثنا کا آرڈر نکل گیا", "pa": "ثنا دا آرڈر نکل گیا", "ps": "د ثنا آرډر روان شو", "sd": "ثنا جو آرڊر نڪري ويو", "skr": "ثنا دا آرڈر نکل ڳیا"}, "english": "Sana's order has left", "actions": [{"type": "order.onway", "params": {"customerName": "ثنا"}}]},
+  {"say": {"ur": "ثنا کا آرڈر پہنچ گیا", "pa": "ثنا دا آرڈر اپڑ گیا", "ps": "د ثنا آرډر ورسېد", "sd": "ثنا جو آرڊر پهچي ويو", "skr": "ثنا دا آرڈر پُڄ ڳیا"}, "english": "Sana's order was delivered", "actions": [{"type": "order.delivered", "params": {"customerName": "ثنا"}}]},
+  {"say": {"ur": "آن لائن آرڈر بند کر دو", "pa": "آن لائن آرڈر بند کر دیو", "ps": "آنلاین آرډرونه بند کړئ", "sd": "آن لائن آرڊر بند ڪري ڇڏيو", "skr": "آن لائن آرڈر بند کر ݙیو"}, "english": "close online orders", "actions": [{"type": "orders.close", "params": {}}]},
+  {"say": {"ur": "آن لائن آرڈر کھول دو", "pa": "آن لائن آرڈر کھول دیو", "ps": "آنلاین آرډرونه خلاص کړئ", "sd": "آن لائن آرڊر کولي ڇڏيو", "skr": "آن لائن آرڈر کھول ݙیو"}, "english": "open online orders", "actions": [{"type": "orders.open", "params": {}}]},
+  {"say": {"ur": "کون سے آرڈر آئے ہیں؟", "pa": "کیہڑے آرڈر آئے نیں؟", "ps": "کوم آرډرونه راغلي دي؟", "sd": "ڪهڙا آرڊر آيا آهن؟", "skr": "کیڑھے آرڈر آئے ہن؟"}, "english": "which orders came?", "actions": [{"type": "report.orders", "params": {}}]},
+  {"say": {"ur": "دو کلو آلو، چھ انڈے اور ایک ڈبل روٹی", "pa": "دو کلو آلو، چھ آنڈے تے اک ڈبل روٹی", "ps": "دوه کیلو الوګان، شپږ هګۍ او یوه ډبل روټۍ", "sd": "ٻه ڪلو پٽاٽا، ڇهه آنا ۽ هڪ ڊبل روٽي", "skr": "ݙو کلو آلو، چھی آنے تے ہک ڈبل روٹی"}, "english": "two kilo potatoes, six eggs and one bread", "actions": [{"type": "bill.add", "params": {"items": [{"productName": "آلو", "qty": 2, "unit": "kg"}, {"productName": "انڈے", "qty": 6}, {"productName": "ڈبل روٹی", "qty": 1}]}}]}
 ]

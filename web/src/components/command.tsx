@@ -4,6 +4,7 @@
 import { useEffect, useState } from 'react';
 import { Check, ChevronLeft, Loader2, Mic, Pencil, Plus, RotateCcw, Square, X } from 'lucide-react';
 import { actionAsk, dayName, num, say, t, unit, type Lang, type Word } from '@/lib/i18n';
+import { orderSays } from '@/lib/orders';
 import { bubble } from './chat';
 import { Button, IconButton, Money, ProductImage, cx, useDialog } from './ui';
 import { textOf, useSpeaking } from '@/lib/speak';
@@ -32,8 +33,9 @@ function actionRows(a: any, L: Lang): Row[] {
   add('customer', a.customer?.name, a.entry ? undefined : p.customerName ? 'customerName' : 'name');   // the customer of a written entry cannot be changed
   add('name', p.newName, 'newName');
   add('phone', p.phone && <span className="num">{p.phone.replace(/^\+92/, '0')}</span>, 'phone');
-  for (const [k, it] of (a.items ?? []).entries()) rows.push({ label: it.name, value: <><span className="num">{num(it.qty)}</span> {unit(it.unit)}</>, part: a.bill || p.items ? `${a.index}:${a.bill ? 'bill' : 'items'}[${k}]` : undefined });
+  for (const [k, it] of (a.items ?? []).entries()) rows.push({ label: it.name, value: it.finished ? t(L, 'isFinished') : <><span className="num">{num(it.qty)}</span> {unit(it.unit)}</>, part: a.bill || p.items ? `${a.index}:${a.bill ? 'bill' : 'items'}[${k}]` : undefined });
   add('item', a.product?.name, p.productName ? 'productName' : 'name');
+  if (a.order && a.items) { add('payment', t(L, a.order.pay === 'khata' ? 'toKhata' : 'cash')); add('delivery', a.order.deliver === 'home' ? a.order.address : t(L, 'pickup')); }
   if (p.qty != null) add('qty', <><span className="num">{num(p.qty)}</span> {unit(a.product?.unit)}</>, 'qty');
   if (a.type === 'payment.record' || a.type === 'invoice.discount' || a.type === 'khata.opening') add('amount', <span className="num">{num(p.amount)} Rs</span>, 'amount');
   add('promiseDay', p.promiseDate && dayName(p.promiseDate, L), 'promiseDate');
@@ -58,7 +60,7 @@ export function spoken(c: Command, L: Lang): string | null {
   else if (c.status === 'needs_choice') parts.push(say(L, c.choice!.question), ...c.choice!.options.map((o) => o.label));
   else if (c.status === 'awaiting_confirmation') {
     for (const a of c.actions!.filter((x) => x.kind === 'change')) {
-      const items = (a.items ?? []).map((it: any) => `${num(it.qty)} ${unit(it.unit)} ${it.name}`);
+      const items = (a.items ?? []).filter((it: any) => !it.finished).map((it: any) => `${num(it.qty)} ${unit(it.unit)} ${it.name}`);
       const amount = amountOf(a);
       parts.push([...items, amount != null && `${num(amount)} ${t(L, 'rupees')}`, a.product?.name, !a.items && !a.product && !amount && a.params.text].filter(Boolean).join('، '), askOf(a, L));
     }
@@ -77,7 +79,7 @@ function Confirm({ L, cmd, acting, answering, recording, typing, again, onAct, o
   const speaking = useSpeaking();
   const [text, setText] = useState('');
   const changes = cmd.actions!.filter((a) => a.kind === 'change');
-  const items = changes.flatMap((a) => a.items ?? []);
+  const items = changes.flatMap((a) => a.items ?? []).filter((it: any) => !it.finished);
   return (
     <>
       {items.length > 0 && <div className="flex flex-wrap justify-center gap-4">{items.slice(0, 5).map((it: any, i: number) => <ProductImage key={i} image={it.image} name={it.name} size={76} />)}</div>}
@@ -237,6 +239,7 @@ function answerRows(type: string, d: any, L: Lang): [string, React.ReactNode][] 
     case 'report.daily_sales': return [[t(L, 'salesToday'), money(d.salesTotal)], [t(L, 'bills'), money(d.invoiceCount)], [t(L, 'received'), money(d.paymentsReceived)]];
     case 'report.daily_summary': return [[t(L, 'salesToday'), money(d.salesTotal)], [t(L, 'received'), money(d.paymentsReceived)], [t(L, 'dues'), money(d.pendingDuesTotal)], [t(L, 'newCustomers'), money(d.newCustomers)], [t(L, 'lowStock'), d.lowStockItems.join('، ') || money(0)]];
     case 'report.inventory': return d.items.map((p: any) => [p.name, <>{money(p.stockQty)} {unit(p.unit)}</>]);
+    case 'report.orders': return list.map((o) => [o.customerName, <>{money(o.total)} · {t(L, orderSays(o.status))}</>]);
     case 'report.shopping': return list.map((x) => [x.name, <>{money(x.qty)} {unit(x.unit)}</>]);
     case 'product.search': return list.map((p) => [p.name, <>{money(p.stockQty)} {unit(p.unit)}</>]);
     case 'customer.search': return list.map((c) => [c.name, <span key="p" className="num">{c.phone?.replace(/^\+92/, '0')}</span>]);

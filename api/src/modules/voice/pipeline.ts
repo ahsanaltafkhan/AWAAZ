@@ -107,7 +107,8 @@ export async function decide(cmd: any) {
 
 // Actions that act on one customer. When the owner has a customer's chat open and did not say a name,
 // that customer is used. Other questions and reports are never touched.
-const NEEDS_CUSTOMER = new Set(['invoice.create', 'invoice.discount', 'payment.record', 'reminder.send', 'message.send', 'customer.update', 'bill.khata', 'khata.opening', 'claim.accept', 'claim.refuse', 'customer.account']);
+const NEEDS_CUSTOMER = new Set(['invoice.create', 'invoice.discount', 'payment.record', 'reminder.send', 'message.send', 'customer.update', 'bill.khata', 'khata.opening', 'claim.accept', 'claim.refuse', 'customer.account',
+  'order.accept', 'order.refuse', 'order.finished', 'order.change', 'order.ready', 'order.onway', 'order.delivered']);
 async function fillChatCustomer(actions: ValidatedAction[], chatCustomerId: unknown) {
   if (!chatCustomerId) return;
   const customer = await Customer.findById(chatCustomerId).lean();

@@ -15,7 +15,7 @@ const customerSchema = new Schema(
   },
   { timestamps: true },
 );
-customerSchema.plugin(tenantPlugin);
+customerSchema.plugin(tenantPlugin, { customerField: 'phone' });
 // Uniqueness is per tenant: two businesses may both have a customer with the same phone.
 customerSchema.index({ tenantId: 1, phone: 1 }, { unique: true, partialFilterExpression: { phone: { $type: 'string' } } });
 customerSchema.index({ tenantId: 1, nameNormalized: 1 });

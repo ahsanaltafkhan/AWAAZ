@@ -58,6 +58,16 @@ export const CATALOGUE = {
   'claim.refuse': { kind: 'change', description: 'Refuse a customer\'s "I paid" request: the money did not come', params: { customerName: f.text('customer name', true) } },
   'message.send': { kind: 'change', description: 'Send a chat message to a customer', params: { customerName: f.text('customer name', true), text: { kind: 'message', required: true, description: 'the message, as the owner would say it to the customer' } } },
   'reminder.send': { kind: 'change', description: 'Send a payment reminder to a customer', params: { customerName: f.text('customer name', true) } },
+  // ---- orders that customers sent from their own page
+  'order.accept': { kind: 'change', description: "Accept a customer's order. If an item is not there, add order.finished for it too", params: { customerName: f.text('customer name', true) } },
+  'order.refuse': { kind: 'change', description: "Refuse or cancel a customer's order", params: { customerName: f.text('customer name', true), reason: f.text('why, if said') } },
+  'order.finished': { kind: 'change', description: "An item of a customer's order is finished in the shop", params: { customerName: f.text('customer name', true), productName: f.text('product name', true) } },
+  'order.change': { kind: 'change', description: "Change the quantity of an item in a customer's order", params: { customerName: f.text('customer name', true), productName: f.text('product name', true), qty: f.qty('new quantity', true), unit: billItem.unit } },
+  'order.ready': { kind: 'change', description: "A customer's order is packed and ready", params: { customerName: f.text('customer name', true) } },
+  'order.onway': { kind: 'change', description: "A customer's order left the shop and is on the way", params: { customerName: f.text('customer name', true) } },
+  'order.delivered': { kind: 'change', description: "A customer got their order", params: { customerName: f.text('customer name', true) } },
+  'orders.close': { kind: 'change', description: 'Take no online orders for now', params: {} },
+  'orders.open': { kind: 'change', description: 'Take online orders again', params: {} },
   // ---- the bill open on the sale screen
   'bill.add': { kind: 'bill', description: 'Put items on the open bill: the owner lists items and names NO customer ("two kilo potatoes, one tea, six eggs")', params: { items: f.items(billItem, 'items to add') } },
   'bill.change': { kind: 'bill', description: 'Change the quantity of an item already on the open bill', params: { productName: f.text('product name', true), qty: f.qty('new quantity', true), unit: billItem.unit } },
@@ -70,6 +80,7 @@ export const CATALOGUE = {
   // ---- questions (read-only: answered from MongoDB straight away, no confirmation)
   'customer.account': { kind: 'query', description: 'The account of one customer: what they owe, took and paid', params: { customerName: f.text('customer name', true) } },
   'customer.search': { kind: 'query', description: 'Find customers', params: { query: f.text('name to look for') } },
+  'report.orders': { kind: 'query', description: 'Which orders came from customers', params: {} },
   'report.shopping': { kind: 'query', description: 'What should be bought from the wholesaler', params: {} },
   'product.search': { kind: 'query', description: 'Find products / check stock of a product', params: { query: f.text('product name') } },
   'invoice.search': { kind: 'query', description: 'List bills', params: { customerName: f.text('customer name'), status: f.enumOf(['unpaid', 'partly_paid', 'paid'], 'bill status') } },

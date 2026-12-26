@@ -17,12 +17,15 @@ import { Product } from '../products/product.model';
 import { findProductByName } from '../products/product.service';
 import { Invoice } from '../invoices/invoice.model';
 import { findOpenBill } from '../bills/bill.module';
+import { CHANGEABLE, OPEN, Order, nextSteps, type OrderStatus } from '../orders/order.model';
+import { orderLineTotal, orderTotal } from '../orders/order.service';
+import { inUnitOf } from './units';
 import { commonItemFor } from '../products/commonItems';
 import { nameSound, normalizeName } from '../../platform/text';
 
 export interface Message { code: string; text: string; vars?: Record<string, unknown> }
 export interface Ref { id?: string; name: string; isNew?: boolean }
-export interface ResolvedItem { productId?: string; name: string; qty: number; unitPrice?: number | null; lineTotal?: number; isNew?: boolean; unit?: string; image?: string | null; lineId?: string }
+export interface ResolvedItem { productId?: string; name: string; qty: number; unitPrice?: number | null; lineTotal?: number; isNew?: boolean; unit?: string; image?: string | null; lineId?: string; finished?: boolean }
 export interface ResolvedAction {
   type: ActionType; kind: ActionKind; params: Record<string, any>;
   index: number;   // its place in the command, to change one part of it later
@@ -33,7 +36,8 @@ export interface ResolvedAction {
   bill?: { id: string; given: number | null };   // the open bill this action finishes
   lineId?: string;                               // the line of the open bill this action changes
   invoice?: { id: string; number: string; balance: number };
-  entry?: { id: string };                        // the bill, payment or request this action cancels or answers
+  entry?: { id: string };                        // the bill, payment, request or order this action is about
+  order?: { deliver: string; pay: string; address: string | null; to?: OrderStatus };
 }
 export interface ChoiceOption { id: string; label: string; detail?: string }
 export type Resolution =
@@ -45,9 +49,13 @@ export type Resolution =
 export type Overrides = Record<string, string>; // `${actionIndex}:${path}` -> record id | 'new'
 
 const NEW = 'new';
-/** "250 gram" of something sold by the kilo is 0.25. */
-const IN_UNITS: Record<string, number> = { 'gram>kg': 0.001, 'kg>gram': 1000, 'dozen>piece': 12 };
-const inUnitOf = (qty: number, said: string | undefined, sold: string | undefined) => Math.round(qty * (IN_UNITS[`${said}>${sold}`] ?? 1) * 1000) / 1000;
+/** From which steps an order action is possible. */
+const ORDER_FROM: Record<string, OrderStatus[]> = {
+  'order.accept': ['new'], 'order.refuse': OPEN, 'order.ready': ['accepted'], 'order.onway': ['ready'], 'order.delivered': ['onway', 'ready'], 'order.finished': CHANGEABLE, 'order.change': CHANGEABLE,
+};
+const ORDER_TO: Record<string, OrderStatus> = { 'order.accept': 'accepted', 'order.ready': 'ready', 'order.onway': 'onway', 'order.delivered': 'delivered' };
+type OrderRow = NonNullable<Awaited<ReturnType<typeof findOrder>>>;
+const findOrder = (filter: object) => Order.findOne(filter).sort({ createdAt: 1 }).lean();
 class Stop { constructor(public result: Exclude<Resolution, { state: 'ready' }>) {} }
 
 /** The names of the products in this shop's inventory, for the owner to pick from. */
@@ -120,6 +128,7 @@ export async function resolve(validated: ValidatedAction[], overrides: Overrides
   // 2. Names -> records.
   const newCustomers = new Map<string, number>();   // normalised name -> action index creating it
   const saleTotals = new Map<string, number>();     // customer key -> total of bills created in this command
+  const orders = new Map<string, OrderRow>();        // customer -> the order this command is about
   const out: ResolvedAction[] = [];
   try {
     for (const [i, a] of real.entries()) {
@@ -311,6 +320,30 @@ export async function resolve(validated: ValidatedAction[], overrides: Overrides
           } else r.total = found.amount;
           break;
         }
+        case 'order.accept': case 'order.refuse': case 'order.finished': case 'order.change': case 'order.ready': case 'order.onway': case 'order.delivered': {
+          r.customer = await cust('customerName', p.customerName, 'existing');
+          const id = r.customer.id!, edit = a.type === 'order.finished' || a.type === 'order.change', entry = ov('entry');
+          // "Accept Sana's order, there is no milk": both parts are about the order that is waiting.
+          const from = edit && real.some((b) => b.type === 'order.accept') ? ORDER_FROM['order.accept'] : ORDER_FROM[a.type];
+          let o = orders.get(id);
+          if (!o || !from.includes(o.status)) o = (await findOrder({ customerId: id, status: { $in: from }, ...(entry && { _id: entry }) })) ?? undefined;
+          const to = a.type === 'order.refuse' ? (o?.status === 'new' ? 'refused' : 'cancelled') : edit ? undefined : ORDER_TO[a.type];
+          if (!o || (to && !nextSteps(o, 'owner').includes(to))) throw new Stop({ state: 'reject', message: { code: 'NO_ORDER', text: `${r.customer.name} has no order for this.`, vars: { name: r.customer.name } } });
+          orders.set(id, o);
+          r.entry = { id: String(o._id) };
+          r.order = { deliver: o.deliver, pay: o.pay, address: o.address ?? null, to };
+          if (edit) {
+            const wanted = normalizeName(p.productName), known = commonItemFor(p.productName)?.key, chosen = ov('productName');
+            const line = o.lines.find((l) => (chosen ? String(l.productId) === chosen : normalizeName(l.name) === wanted)) ?? o.lines.find((l) => normalizeName(l.name).startsWith(wanted) || (known && commonItemFor(l.name)?.key === known));
+            if (!line) throw new Stop({ state: 'reject', message: { code: 'NOT_ON_ORDER', text: `${p.productName} is not in the order.`, vars: { product: p.productName } } });
+            if (a.type === 'order.change') p.qty = inUnitOf(p.qty, p.unit, line.unit ?? undefined);
+            r.product = { id: String(line.productId), name: line.name, unit: line.unit ?? undefined };
+            // The rest of this command, and the window, see the order as it will be.
+            line.finished = a.type === 'order.finished';
+            if (!line.finished) line.qty = p.qty;
+          }
+          break;
+        }
         case 'customer.account':
           r.customer = await cust('customerName', p.customerName, 'existing');
           break;
@@ -325,6 +358,20 @@ export async function resolve(validated: ValidatedAction[], overrides: Overrides
       }
       out.push(r);
     }
+    // Orders: item changes come first, and the window shows the order after them.
+    for (const r of out) {
+      const o = r.order && orders.get(r.customer!.id!);
+      if (!o || r.product) continue;   // a changed item shows only itself
+      r.items = o.lines.map((l) => ({ productId: String(l.productId), name: l.name, qty: l.qty, unitPrice: l.unitPrice, lineTotal: orderLineTotal(l), unit: l.unit ?? undefined, image: l.image ?? null, finished: !!l.finished }));
+      r.total = orderTotal(o.lines);
+      if (r.type === 'order.accept') {
+        if (o.lines.every((l) => l.finished)) throw new Stop({ state: 'reject', message: { code: 'EMPTY_ORDER', text: 'Nothing is left in this order.' } });
+        const have = new Map((await Product.find({ _id: { $in: o.lines.map((l) => l.productId) } }).lean()).map((x) => [String(x._id), x]));
+        for (const l of o.lines) { const x = have.get(String(l.productId)); if (x && !l.finished && l.qty > x.stockQty) notes.push({ code: 'LOW_STOCK', text: `Only ${x.stockQty} ${x.unit} of ${x.name} in stock.`, vars: { product: x.name, available: x.stockQty } }); }
+      }
+    }
+    const first = (r: ResolvedAction) => (r.type === 'order.finished' || r.type === 'order.change' ? 0 : 1);
+    out.sort((x, y) => first(x) - first(y));
   } catch (e) {
     if (e instanceof Stop) return e.result;
     throw e;

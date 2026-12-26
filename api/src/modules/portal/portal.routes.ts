@@ -10,6 +10,7 @@ import { AppError, Errors } from '../../platform/errors';
 import { getContext } from '../../platform/context';
 import { hitCounter } from '../../platform/redis';
 import { LANGUAGES } from '../businesses/business.model';
+import { speak } from '../voice/speak';
 import { speechToText } from '../voice/speech';
 import { portalAudioUpload } from '../voice/voice.routes';
 import { Invoice } from '../invoices/invoice.model';
@@ -17,12 +18,15 @@ import { Payment } from '../payments/payment.module';
 import { Reminder } from '../reminders/reminder.module';
 import { portalChatRouter } from '../chat/chat.module';
 import { portalVoiceMessageRouter } from '../chat/voiceMessages';
+import { portalOrderRouter, portalShopRouter } from '../orders/order.routes';
 
 const customer = { scope: 'customer' as const };
 const listQuery = z.object({ limit: z.coerce.number().int().min(1).max(100).default(50) });
 
 export const portalRouter = Router();
 portalRouter.use('/chats', portalChatRouter, portalVoiceMessageRouter);
+portalRouter.use('/shops', portalShopRouter);
+portalRouter.use('/orders', portalOrderRouter);
 
 portalRouter.get('/invoices', async (req, res) => {
   const { limit } = parse(listQuery, req.query);
@@ -52,6 +56,13 @@ portalRouter.get('/reminders', async (req, res) => {
   const rows = await Reminder.find({}, { businessName: 1, invoiceNumber: 1, amountDue: 1, message: 1, createdAt: 1 })
     .setOptions(customer).sort({ createdAt: -1 }).limit(limit).lean();
   res.json({ reminders: rows });
+});
+
+const LISTEN_LIMIT = 30;
+portalRouter.post('/speak', async (req, res) => {
+  const { text } = parse(z.object({ text: z.string().trim().min(1).max(300) }).strict(), req.body);
+  if (await hitCounter(`speak:rl:${getContext()!.userId}`, 600) > LISTEN_LIMIT) throw new AppError(429, 'TOO_MANY_RECORDINGS', 'Please wait a few minutes and try again.');
+  res.type('audio/wav').send(await speak(text));
 });
 
 // A customer SPEAKS a chat message. Only speech-to-text runs: a customer can never create an action.

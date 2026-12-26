@@ -213,3 +213,13 @@ Newest entries at the bottom. Each entry: date, phase, what was done, decisions,
 * **Starting list**: 22 everyday items in the shop's language without prices.
 * Price and stock always go through the confirmation. Name, kind, picture and expiry date do not.
 * 41 actions, 22 of them confirmed changes. Tests: API 354/354 in 21 files, browser 3/3 on the production build. Three test workers instead of two: 60 s instead of 121 s.
+
+## Phase 6: customer page and orders
+
+* An order goes new, accepted, ready, on the way, delivered; or refused, or cancelled. `nextSteps` in `order.model.ts` is the only list of allowed steps, for buttons, voice and the customer's page.
+* Prices are copied to the order when it is sent. Accepting takes the stock, cancelling after that puts it back, delivering writes the bill (paid at once if cash) in the same database transaction, so it can happen only once.
+* A customer's shops are found by the verified phone number in the login token. Every order query is also limited to that number.
+* The order sent twice (double click) has the same key, and a unique index lets only the first in.
+* The basket by voice only fills the basket. Nothing is sent before the customer presses the button.
+* Left out of the pictures: the name of the delivery person and "about 10 minutes". The app does not know either.
+* Login still accepts any number with a correct code, as before. A number no shop has saved sees only a message to ask the shopkeeper.

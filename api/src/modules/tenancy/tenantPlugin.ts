@@ -12,6 +12,7 @@
 // The only other access path is the customer portal: a query with option `{ scope: 'customer' }`
 // is allowed for a logged-in customer and is forced to `{ customerPhone: <verified phone> }`,
 // i.e. a customer can see their own records across businesses and nothing else.
+// (The customer list itself holds the number in `phone`: that model names the field with { customerField: 'phone' }.)
 import mongoose, { Schema, type Query } from 'mongoose';
 import { getContext } from '../../platform/context';
 import { AppError, TenantContextMissingError } from '../../platform/errors';
@@ -28,18 +29,18 @@ function modelName(x: any): string {
 }
 
 /** Returns the filter that must be applied for the current context, or throws. */
-function requiredFilter(name: string, scope: string | undefined, schema: Schema): Record<string, unknown> {
+function requiredFilter(name: string, scope: string | undefined, schema: Schema, field = 'customerPhone'): Record<string, unknown> {
   const ctx = getContext();
   if (scope === 'customer') {
     if (ctx?.role !== 'customer' || !ctx.phone) throw new AppError(403, 'FORBIDDEN', 'Customer scope requires a customer login');
-    if (!schema.path('customerPhone')) throw new AppError(500, 'SCOPE_NOT_SUPPORTED', `${name} cannot be read in customer scope`);
-    return { customerPhone: ctx.phone };
+    if (!schema.path(field)) throw new AppError(500, 'SCOPE_NOT_SUPPORTED', `${name} cannot be read in customer scope`);
+    return { [field]: ctx.phone };
   }
   if (!ctx?.tenantId) throw new TenantContextMissingError(name);
   return { tenantId: new mongoose.Types.ObjectId(ctx.tenantId) };
 }
 
-export function tenantPlugin(schema: Schema): void {
+export function tenantPlugin(schema: Schema, options: { customerField?: string } = {}): void {
   schema.add({ tenantId: { type: Schema.Types.ObjectId, ref: 'Business', required: true, index: true, immutable: true } });
 
   // 2 + 4: queries
@@ -47,7 +48,7 @@ export function tenantPlugin(schema: Schema): void {
     schema.pre(op, function (this: Query<unknown, unknown>) {
       const name = modelName(this);
       const { scope } = this.getOptions() as ScopeOption;
-      const filter = requiredFilter(name, scope, schema);
+      const filter = requiredFilter(name, scope, schema, options.customerField);
       const existing = this.getFilter();
       // A query that names a different tenant is a bug or an attack: refuse instead of silently overriding.
       if (filter.tenantId && existing.tenantId && String(existing.tenantId) !== String(filter.tenantId)) {
@@ -63,7 +64,7 @@ export function tenantPlugin(schema: Schema): void {
   schema.pre('aggregate', function () {
     const name = (this as any)._model?.modelName ?? 'unknown';
     const { scope } = (this.options ?? {}) as ScopeOption;
-    const filter = requiredFilter(name, scope, schema);
+    const filter = requiredFilter(name, scope, schema, options.customerField);
     this.pipeline().unshift({ $match: filter });
   });
 

@@ -43,7 +43,8 @@ test('owner sends a bill by voice; the customer sees it live and replies', async
 
   const customer = await (await browser.newContext()).newPage();
   await login(customer, 'customer', customerPhone);
-  await expect(customer.getByRole('main').getByText('آپ کی مشین تیار ہے')).toBeVisible();
+  await customer.getByRole('button', { name: 'دکان سے بات' }).click();        // the chat opens over the customer's page
+  await expect(customer.getByRole('dialog').getByText('آپ کی مشین تیار ہے')).toBeVisible();
 
   // Something is missing: the app asks instead of guessing.
   await call(page, 'POST', '/products', { name: 'سلائی مشین', stockQty: 5 });   // only items of the shop can be sold; this one has no price yet
@@ -65,9 +66,10 @@ test('owner sends a bill by voice; the customer sees it live and replies', async
   await expect(page.getByRole('main').getByText('INV-000001')).toBeVisible();
   await expect(page.getByRole('main').getByText('10,000').first()).toBeVisible();   // the balance in his account
   await expect(customer.getByText('INV-000001')).toBeVisible();             // live, without a reload
-  await expect(customer.getByRole('main').getByText('10,000').first()).toBeVisible();
-  await customer.getByRole('textbox').fill('شکریہ، سامان مل گیا');
-  await customer.getByRole('textbox').press('Enter');
+  await expect(customer.getByRole('dialog').getByText('10,000').first()).toBeVisible();
+  await expect(customer.getByRole('main').getByText('10,000').first()).toBeVisible();   // and on their balance
+  await customer.getByRole('dialog').getByRole('textbox').fill('شکریہ، سامان مل گیا');
+  await customer.getByRole('dialog').getByRole('textbox').press('Enter');
   await expect(chat.getByText('شکریہ، سامان مل گیا')).toBeVisible();
   await shot(page, '05_owner_chat');
   await shot(customer, '06_customer_chat');

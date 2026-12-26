@@ -1,6 +1,6 @@
 // Demo shop for screenshots. It never runs by itself:   npm run demo
 // It only works while the app runs with docker-compose.test.yml (mock AI, separate database kiryana_demo).
-import { chromium, type Page } from '@playwright/test';
+import { chromium, type Browser, type Page } from '@playwright/test';
 import path from 'node:path';
 import { call, login } from './helpers';
 
@@ -19,10 +19,10 @@ export async function demoShop(page: Page) {
   if (!(await call(page, 'GET', '/me')).typing) throw new Error('This is the real shop. Start the demo app first (docker-compose.test.yml).');
   await call(page, 'PUT', '/business/language', { language: 'ur' });
   await call(page, 'PUT', '/business/name', { name: 'المدینہ کریانہ' });
-  const items: Record<string, string> = {}, customers: Record<string, string> = {};
+  const items: Record<string, string> = {}, customers: Record<string, string> = {}, phones: Record<string, string> = {};
   for (const [name, unit, price, stockQty] of ITEMS) items[name] = (await call(page, 'POST', '/products', { name, unit, price, ...(stockQty && { stockQty }) }))._id;
   await call(page, 'PATCH', `/products/${items['انڈے']}`, { expiry: new Date(Date.now() + 3 * 86_400_000).toISOString().slice(0, 10) });
-  for (const name of ['احمد', 'ثنا', 'بلال', 'عمران']) customers[name] = (await call(page, 'POST', '/customers', { name, phone: `0321${rnd()}` }))._id;
+  for (const name of ['احمد', 'ثنا', 'بلال', 'عمران']) { phones[name] = `0321${rnd()}`; customers[name] = (await call(page, 'POST', '/customers', { name, phone: phones[name] }))._id; }
   const sell = (who: string, ...lines: [string, number][]) => call(page, 'POST', '/invoices', { customerId: customers[who], items: lines.map(([n, qty]) => ({ productId: items[n], qty })) });
   await sell('احمد', ['آٹا', 10], ['چاول', 5]);
   await sell('احمد', ['دودھ', 2], ['انڈے', 12]);
@@ -37,7 +37,31 @@ export async function demoShop(page: Page) {
   const [last] = (await call(page, 'GET', `/invoices?customerId=${ahmed}`)).items;
   await call(page, 'PATCH', `/invoices/${last._id}/taken-by`, { takenBy: 'علی' });
   await call(page, 'POST', `/chats/${customers['احمد']}/messages`, { text: 'السلام علیکم، آپ کا سامان تیار ہے' });
-  return { items, customers };
+  return { items, customers, phones };
+}
+
+/** Three orders in different steps, sent from the customers' own pages. Returns Ahmed's page. */
+export async function demoOrders(browser: Browser, owner: Page, { items, customers, phones }: Awaited<ReturnType<typeof demoShop>>) {
+  const pages: Record<string, Page> = {};
+  const order = async (who: string, deliver: 'home' | 'pickup', lines: [string, number][], address?: string) => {
+    const page = pages[who] = await (await browser.newContext({ baseURL: 'http://localhost:3000', viewport: { width: 1440, height: 900 } })).newPage();
+    await login(page, 'customer', phones[who]);
+    await page.waitForURL(/portal/);
+    const [shop] = (await call(page, 'GET', '/portal/shops')).items;
+    return (await call(page, 'POST', `/portal/shops/${shop.id}/orders`, { key: `demo-${rnd()}`, deliver, pay: 'khata', ...(address && { address }), lines: lines.map(([n, qty]) => ({ productId: items[n], qty })) })).id;
+  };
+  const step = async (who: string, id: string, ...types: string[]) => {
+    for (const [type, item] of types.map((x) => x.split(' '))) {
+      const cmd = await call(owner, 'POST', '/voice/actions', { type, params: {}, customerId: customers[who], entryId: id, ...(item && { productId: items[item] }) });
+      await call(owner, 'POST', `/voice/commands/${cmd.id}/confirm`, {});
+      for (let i = 0; i < 40 && (await call(owner, 'GET', `/voice/commands/${cmd.id}`)).status === 'executing'; i++) await new Promise((r) => setTimeout(r, 250));
+    }
+  };
+  await step('احمد', await order('احمد', 'home', [['آلو', 3], ['دودھ', 2], ['بسکٹ', 2]], 'گلی نمبر 5، ماڈل ٹاؤن'), 'order.accept', 'order.ready', 'order.onway');
+  await step('بلال', await order('بلال', 'pickup', [['آٹا', 5], ['پیاز', 2]]), 'order.accept');
+  const sana = await order('ثنا', 'home', [['انڈے', 12], ['ٹماٹر', 1], ['چاول', 2], ['دودھ', 1]], 'مکان 12، گلی 3');
+  await step('ثنا', sana, 'order.finished دودھ');
+  return pages['احمد'];
 }
 
 export async function pictures(page: Page, customerId: string) {
@@ -54,8 +78,13 @@ async function main() {
     const page = await (await browser.newContext({ baseURL: 'http://localhost:3000', viewport: { width: 1440, height: 900 } })).newPage();
     page.on('pageerror', (e) => console.log('page error:', e.message));
     page.on('console', (m) => { if (m.type() === 'error') console.log('console:', m.text().slice(0, 200)); });
-    const { customers } = await demoShop(page);
-    await pictures(page, customers['احمد']);
+    const shop = await demoShop(page);
+    const customer = await demoOrders(browser, page, shop);
+    await pictures(page, shop.customers['احمد']);
+    await customer.reload();
+    for (const [name, times] of [['آلو', 2], ['انڈے', 1], ['چاول', 1]] as const) for (let i = 0; i < times; i++) await customer.getByRole('main').getByRole('button', { name: i ? `${name}: زیادہ` : `${name}: شامل کریں` }).click();
+    await customer.evaluate(() => window.scrollTo(0, 0));
+    await customer.screenshot({ path: path.join(OUT, '7-customer.png') });
     console.log('done');
   } finally { await browser.close(); }
 }

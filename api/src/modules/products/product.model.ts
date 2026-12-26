@@ -39,7 +39,7 @@ const invTxSchema = new Schema(
     qtyChange: { type: Number, required: true },  // signed
     qtyAfter: { type: Number, required: true },
     reason: { type: String, maxlength: 200 },
-    refType: { type: String, enum: ['invoice'] },
+    refType: { type: String, enum: ['invoice', 'order'] },
     refId: { type: Schema.Types.ObjectId },
   },
   { timestamps: { createdAt: true, updatedAt: false } },

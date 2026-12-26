@@ -25,7 +25,7 @@ import * as S from '../../platform/schemas';
 import { emitToCustomer, emitToTenant, isOnline } from '../../platform/realtime';
 import { parse } from '../../platform/validate';
 
-export const CARD_TYPES = ['invoice.created', 'invoice.discounted', 'payment.recorded', 'reminder.sent', 'khata.opening', 'entry.cancelled'] as const;
+export const CARD_TYPES = ['invoice.created', 'invoice.discounted', 'payment.recorded', 'reminder.sent', 'khata.opening', 'entry.cancelled', 'order.changed'] as const;
 type Side = 'owner' | 'customer';
 const other = (side: Side): Side => (side === 'owner' ? 'customer' : 'owner');
 
@@ -43,6 +43,7 @@ const messageSchema = new Schema(
     invoiceId: { type: Schema.Types.ObjectId },
     invoiceNumber: { type: String },
     items: [{ _id: false, name: String, qty: Number, image: String }],
+    orderChange: { type: String },       // order.changed only: the step
     eventId: { type: String },           // the Kafka event that made this card
     readAt: { type: Date },
   },
@@ -59,7 +60,7 @@ const view = (m: any, invoice?: any) => ({
   id: String(m._id), businessId: String(m.tenantId), customerId: String(m.customerId), businessName: m.businessName ?? null,
   from: m.from as Side, type: m.type, text: m.text ?? null, amount: m.amount ?? null, items: m.items ?? [],
   invoiceId: m.invoiceId ? String(m.invoiceId) : null, invoiceNumber: m.invoiceNumber ?? null,
-  invoiceStatus: invoice?.status ?? null, invoiceBalance: invoice?.balance ?? null, seconds: m.seconds ?? null, state: m.state ?? null, seen: !!m.readAt, createdAt: m.createdAt,
+  invoiceStatus: invoice?.status ?? null, invoiceBalance: invoice?.balance ?? null, seconds: m.seconds ?? null, state: m.state ?? null, orderChange: m.orderChange ?? null, seen: !!m.readAt, createdAt: m.createdAt,
 });
 
 /** The owner says the money did not come: the request closes and no balance changes. */
@@ -99,8 +100,8 @@ export async function cardFromEvent(msg: BusMessage<any>) {
   const m = await Message.findOneAndUpdate(
     { eventId: msg.eventId },
     { $setOnInsert: {
-      from: 'owner', type: msg.type, customerId: p.customerId, customerPhone: p.customerPhone ?? undefined, businessName: business?.name,
-      text: p.reason, amount: p.total ?? p.amount ?? p.amountDue, invoiceId: p.invoiceId, invoiceNumber: p.invoiceNumber, items,
+      from: p.by ?? 'owner', type: msg.type, customerId: p.customerId, customerPhone: p.customerPhone ?? undefined, businessName: business?.name,
+      orderChange: p.change, text: p.reason ?? p.note, amount: p.total ?? p.amount ?? p.amountDue, invoiceId: p.invoiceId, invoiceNumber: p.invoiceNumber, items,
     } },
     { upsert: true, new: true, setDefaultsOnInsert: true },
   ).lean();
@@ -181,11 +182,11 @@ chatRouter.post('/:id/read', async (req, res) => {
 // ------------------------------------------------------------------ customer API (/portal/chats)
 // The tenant plugin's customer scope forces { customerPhone: <verified phone> } on every query here.
 export const asCustomer = { scope: 'customer' as const };
-/** A customer can only write to a shop that already has a chat with their verified phone number. */
+/** A customer can only reach a shop that saved their verified phone number. */
 export async function shopChat(shopId: string) {
-  const chat = await Message.findOne({ tenantId: id(shopId, 'Shop') }).setOptions(asCustomer).sort({ createdAt: -1 }).lean();
-  if (!chat) throw Errors.notFound('Shop');
-  return { shopId, customerId: String(chat.customerId) };
+  const customer = await Customer.findOne({ tenantId: id(shopId, 'Shop') }).setOptions(asCustomer).lean();
+  if (!customer) throw Errors.notFound('Shop');
+  return { shopId, customerId: String(customer._id) };
 }
 const writeAsCustomer = async (shopId: string, message: { text?: string; paid?: number }) => {
   const chat = await shopChat(shopId);

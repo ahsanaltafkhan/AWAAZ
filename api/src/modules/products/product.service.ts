@@ -60,7 +60,7 @@ export async function findProductByName(name: string) {
  */
 export async function changeStock(
   productId: Types.ObjectId | string, delta: number, type: 'add' | 'reduce' | 'adjust' | 'sale' | 'return',
-  opts: { reason?: string; refType?: 'invoice'; refId?: Types.ObjectId; session?: ClientSession } = {},
+  opts: { reason?: string; refType?: 'invoice' | 'order'; refId?: Types.ObjectId; session?: ClientSession } = {},
 ) {
   const filter: Record<string, unknown> = { _id: productId };
   if (delta < 0) filter.stockQty = { $gte: -delta };
@@ -90,7 +90,7 @@ export async function addStarterItems(language: Language, keys?: string[]) {
 }
 
 /** For a sale the owner wants to finish although the stock says there is too little: takes what is there. Returns what was taken. */
-export async function takeStock(productId: Types.ObjectId, qty: number, opts: { reason: string; refType: 'invoice'; refId: Types.ObjectId; session: ClientSession }) {
+export async function takeStock(productId: Types.ObjectId, qty: number, opts: { reason: string; refType: 'invoice' | 'order'; refId: Types.ObjectId; session: ClientSession }) {
   const p = await Product.findById(productId).session(opts.session).lean();
   if (!p) throw Errors.notFound('Product');
   const taken = Math.min(qty, p.stockQty);

@@ -39,7 +39,7 @@ export async function createInvoice(input: InvoiceInput) {
   return invoice;
 }
 
-export interface SaleLine { productId?: Types.ObjectId; name: string; qty: number; unitPrice: number; lineTotal: number }
+export interface SaleLine { productId?: Types.ObjectId; name: string; qty: number; unitPrice: number; lineTotal: number; stockTaken?: number }   // stockTaken: an order already lowered the stock
 export interface Sale {
   customer: { _id: Types.ObjectId; name: string; phone?: string | null } | null; lines: SaleLine[]; discount?: number; date?: Date; notes?: string; takenBy?: string; voiceCommandId?: string;
   cash?: boolean;         // paid in full at the counter
@@ -59,7 +59,7 @@ export async function writeInvoice(session: ClientSession, sale: Sale) {
   const items = [];
   for (const l of lines) {
     const ref = { reason: invoiceNumber, refType: 'invoice' as const, refId: _id, session };
-    const stockTaken = !l.productId ? undefined : sale.allowShort ? await takeStock(l.productId, l.qty, ref) : (await changeStock(l.productId, -l.qty, 'sale', ref), l.qty);
+    const stockTaken = !l.productId ? undefined : l.stockTaken !== undefined ? l.stockTaken : sale.allowShort ? await takeStock(l.productId, l.qty, ref) : (await changeStock(l.productId, -l.qty, 'sale', ref), l.qty);
     items.push({ ...l, stockTaken });
   }
   const [inv] = await Invoice.create([{
