@@ -1,0 +1,115 @@
+<mxfile host="app" agent="claude" version="24.0.0">
+  <diagram id="arch" name="Figure 1 - Architecture">
+    <mxGraphModel dx="1400" dy="1000" grid="0" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1400" pageHeight="1000" math="0" shadow="0">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+
+        <!-- Browser -->
+        <mxCell id="c_browser" value="Browser" style="rounded=0;fillColor=none;strokeColor=#333333;dashed=1;verticalAlign=top;align=left;fontStyle=1;fontSize=13;spacingLeft=8;html=1;" vertex="1" parent="1">
+          <mxGeometry x="20" y="20" width="260" height="260" as="geometry" />
+        </mxCell>
+        <mxCell id="owner" value="Owner app (Next.js pages)" style="rounded=1;fillColor=#dae8fc;strokeColor=#6c8ebf;fontSize=12;html=1;whiteSpace=wrap;" vertex="1" parent="1">
+          <mxGeometry x="40" y="60" width="220" height="50" as="geometry" />
+        </mxCell>
+        <mxCell id="custapp" value="Customer app (portal)" style="rounded=1;fillColor=#dae8fc;strokeColor=#6c8ebf;fontSize=12;html=1;whiteSpace=wrap;" vertex="1" parent="1">
+          <mxGeometry x="40" y="125" width="220" height="50" as="geometry" />
+        </mxCell>
+        <mxCell id="mic" value="Microphone recorder (16 kHz WAV)" style="rounded=1;fillColor=#dae8fc;strokeColor=#6c8ebf;fontSize=12;html=1;whiteSpace=wrap;" vertex="1" parent="1">
+          <mxGeometry x="40" y="190" width="220" height="50" as="geometry" />
+        </mxCell>
+
+        <!-- Docker Compose border -->
+        <mxCell id="c_docker" value="Docker Compose: 5 containers, published ports, named volumes" style="rounded=0;fillColor=none;strokeColor=#333333;dashed=1;verticalAlign=top;align=left;fontStyle=1;fontSize=13;spacingLeft=8;html=1;" vertex="1" parent="1">
+          <mxGeometry x="300" y="20" width="1080" height="960" as="geometry" />
+        </mxCell>
+
+        <!-- web container -->
+        <mxCell id="web" value="web container&lt;br&gt;Next.js, port 3000" style="rounded=1;fillColor=#dae8fc;strokeColor=#6c8ebf;fontSize=12;html=1;whiteSpace=wrap;" vertex="1" parent="1">
+          <mxGeometry x="320" y="60" width="260" height="110" as="geometry" />
+        </mxCell>
+
+        <!-- api container -->
+        <mxCell id="c_api" value="api container: Node.js, Express, TypeScript, port 4000" style="rounded=0;fillColor=#fafafa;strokeColor=#333333;verticalAlign=top;align=left;fontStyle=1;fontSize=13;spacingLeft=8;html=1;" vertex="1" parent="1">
+          <mxGeometry x="320" y="200" width="670" height="560" as="geometry" />
+        </mxCell>
+        <mxCell id="checks" value="Request checks: Helmet and CORS, rate limit, request id, JWT and role, tenant context" style="rounded=1;fillColor=#fff2cc;strokeColor=#d6b656;fontSize=12;html=1;whiteSpace=wrap;" vertex="1" parent="1">
+          <mxGeometry x="335" y="235" width="640" height="50" as="geometry" />
+        </mxCell>
+        <mxCell id="lbl_mod" value="Modules" style="text;html=1;align=left;fontStyle=2;fontSize=12;" vertex="1" parent="1">
+          <mxGeometry x="335" y="296" width="200" height="20" as="geometry" />
+        </mxCell>
+        <mxCell id="m1" value="auth" style="rounded=1;fillColor=#ffffff;strokeColor=#333333;fontSize=12;html=1;" vertex="1" parent="1"><mxGeometry x="335" y="320" width="124" height="34" as="geometry" /></mxCell>
+        <mxCell id="m2" value="users" style="rounded=1;fillColor=#ffffff;strokeColor=#333333;fontSize=12;html=1;" vertex="1" parent="1"><mxGeometry x="465" y="320" width="124" height="34" as="geometry" /></mxCell>
+        <mxCell id="m3" value="businesses" style="rounded=1;fillColor=#ffffff;strokeColor=#333333;fontSize=12;html=1;" vertex="1" parent="1"><mxGeometry x="595" y="320" width="124" height="34" as="geometry" /></mxCell>
+        <mxCell id="m4" value="tenancy" style="rounded=1;fillColor=#ffffff;strokeColor=#333333;fontSize=12;html=1;" vertex="1" parent="1"><mxGeometry x="725" y="320" width="124" height="34" as="geometry" /></mxCell>
+        <mxCell id="m5" value="customers" style="rounded=1;fillColor=#ffffff;strokeColor=#333333;fontSize=12;html=1;" vertex="1" parent="1"><mxGeometry x="855" y="320" width="124" height="34" as="geometry" /></mxCell>
+        <mxCell id="m6" value="products" style="rounded=1;fillColor=#ffffff;strokeColor=#333333;fontSize=12;html=1;" vertex="1" parent="1"><mxGeometry x="335" y="362" width="124" height="34" as="geometry" /></mxCell>
+        <mxCell id="m7" value="invoices" style="rounded=1;fillColor=#ffffff;strokeColor=#333333;fontSize=12;html=1;" vertex="1" parent="1"><mxGeometry x="465" y="362" width="124" height="34" as="geometry" /></mxCell>
+        <mxCell id="m8" value="payments" style="rounded=1;fillColor=#ffffff;strokeColor=#333333;fontSize=12;html=1;" vertex="1" parent="1"><mxGeometry x="595" y="362" width="124" height="34" as="geometry" /></mxCell>
+        <mxCell id="m9" value="reminders" style="rounded=1;fillColor=#ffffff;strokeColor=#333333;fontSize=12;html=1;" vertex="1" parent="1"><mxGeometry x="725" y="362" width="124" height="34" as="geometry" /></mxCell>
+        <mxCell id="m10" value="chat" style="rounded=1;fillColor=#ffffff;strokeColor=#333333;fontSize=12;html=1;" vertex="1" parent="1"><mxGeometry x="855" y="362" width="124" height="34" as="geometry" /></mxCell>
+        <mxCell id="m11" value="portal" style="rounded=1;fillColor=#ffffff;strokeColor=#333333;fontSize=12;html=1;" vertex="1" parent="1"><mxGeometry x="335" y="404" width="124" height="34" as="geometry" /></mxCell>
+        <mxCell id="mod_voice" value="voice" style="rounded=1;fillColor=#e1d5e7;strokeColor=#9673a6;fontSize=12;fontStyle=1;html=1;" vertex="1" parent="1"><mxGeometry x="465" y="404" width="124" height="34" as="geometry" /></mxCell>
+        <mxCell id="m13" value="reports" style="rounded=1;fillColor=#ffffff;strokeColor=#333333;fontSize=12;html=1;" vertex="1" parent="1"><mxGeometry x="595" y="404" width="124" height="34" as="geometry" /></mxCell>
+        <mxCell id="m14" value="audit" style="rounded=1;fillColor=#ffffff;strokeColor=#333333;fontSize=12;html=1;" vertex="1" parent="1"><mxGeometry x="725" y="404" width="124" height="34" as="geometry" /></mxCell>
+        <mxCell id="m15" value="events" style="rounded=1;fillColor=#ffffff;strokeColor=#333333;fontSize=12;html=1;" vertex="1" parent="1"><mxGeometry x="855" y="404" width="124" height="34" as="geometry" /></mxCell>
+
+        <mxCell id="lbl_voice" value="Voice stages (one command)" style="text;html=1;align=left;fontStyle=2;fontSize=12;" vertex="1" parent="1">
+          <mxGeometry x="335" y="446" width="300" height="20" as="geometry" />
+        </mxCell>
+        <mxCell id="stt" value="Speech to text" style="rounded=1;fillColor=#e1d5e7;strokeColor=#9673a6;fontSize=11;html=1;whiteSpace=wrap;" vertex="1" parent="1"><mxGeometry x="335" y="468" width="86" height="56" as="geometry" /></mxCell>
+        <mxCell id="trans" value="Translate" style="rounded=1;fillColor=#e1d5e7;strokeColor=#9673a6;fontSize=11;html=1;whiteSpace=wrap;" vertex="1" parent="1"><mxGeometry x="427" y="468" width="86" height="56" as="geometry" /></mxCell>
+        <mxCell id="under" value="Understand" style="rounded=1;fillColor=#e1d5e7;strokeColor=#9673a6;fontSize=11;html=1;whiteSpace=wrap;" vertex="1" parent="1"><mxGeometry x="519" y="468" width="86" height="56" as="geometry" /></mxCell>
+        <mxCell id="strict" value="Strict check" style="rounded=1;fillColor=#e1d5e7;strokeColor=#9673a6;fontSize=11;html=1;whiteSpace=wrap;" vertex="1" parent="1"><mxGeometry x="611" y="468" width="86" height="56" as="geometry" /></mxCell>
+        <mxCell id="resolver" value="Resolver" style="rounded=1;fillColor=#e1d5e7;strokeColor=#9673a6;fontSize=11;html=1;whiteSpace=wrap;" vertex="1" parent="1"><mxGeometry x="703" y="468" width="86" height="56" as="geometry" /></mxCell>
+        <mxCell id="confirm" value="Confirm (owner)" style="rounded=1;fillColor=#e1d5e7;strokeColor=#9673a6;fontSize=11;html=1;whiteSpace=wrap;" vertex="1" parent="1"><mxGeometry x="795" y="468" width="86" height="56" as="geometry" /></mxCell>
+        <mxCell id="exec" value="Executor" style="rounded=1;fillColor=#e1d5e7;strokeColor=#9673a6;fontSize=11;html=1;whiteSpace=wrap;" vertex="1" parent="1"><mxGeometry x="887" y="468" width="86" height="56" as="geometry" /></mxCell>
+
+        <mxCell id="sock" value="Socket.IO: tenant room and customer room" style="rounded=1;fillColor=#dae8fc;strokeColor=#6c8ebf;fontSize=12;html=1;whiteSpace=wrap;" vertex="1" parent="1"><mxGeometry x="335" y="560" width="310" height="50" as="geometry" /></mxCell>
+        <mxCell id="ops" value="/health, /ready, /metrics, pino logs" style="rounded=1;fillColor=#fff2cc;strokeColor=#d6b656;fontSize=12;html=1;whiteSpace=wrap;" vertex="1" parent="1"><mxGeometry x="665" y="560" width="310" height="50" as="geometry" /></mxCell>
+
+        <!-- Kafka -->
+        <mxCell id="c_kafka" value="Kafka: 5 topics, 6 consumer groups" style="rounded=0;fillColor=#fffaf0;strokeColor=#d79b00;verticalAlign=top;align=left;fontStyle=1;fontSize=13;spacingLeft=8;html=1;" vertex="1" parent="1">
+          <mxGeometry x="1080" y="60" width="300" height="420" as="geometry" />
+        </mxCell>
+        <mxCell id="t_voice" value="voice.command.received" style="rounded=1;fillColor=#ffe6cc;strokeColor=#d79b00;fontSize=12;html=1;whiteSpace=wrap;" vertex="1" parent="1"><mxGeometry x="1100" y="100" width="260" height="30" as="geometry" /></mxCell>
+        <mxCell id="t_interp" value="command.interpreted" style="rounded=1;fillColor=#ffe6cc;strokeColor=#d79b00;fontSize=12;html=1;whiteSpace=wrap;" vertex="1" parent="1"><mxGeometry x="1100" y="138" width="260" height="30" as="geometry" /></mxCell>
+        <mxCell id="t_conf" value="command.confirmed" style="rounded=1;fillColor=#ffe6cc;strokeColor=#d79b00;fontSize=12;html=1;whiteSpace=wrap;" vertex="1" parent="1"><mxGeometry x="1100" y="176" width="260" height="30" as="geometry" /></mxCell>
+        <mxCell id="t_domain" value="domain.events" style="rounded=1;fillColor=#ffe6cc;strokeColor=#d79b00;fontSize=12;html=1;whiteSpace=wrap;" vertex="1" parent="1"><mxGeometry x="1100" y="214" width="260" height="30" as="geometry" /></mxCell>
+        <mxCell id="t_dlq" value="awaaz.dlq (dead letters)" style="rounded=1;fillColor=#ffe6cc;strokeColor=#d79b00;fontSize=12;html=1;whiteSpace=wrap;" vertex="1" parent="1"><mxGeometry x="1100" y="252" width="260" height="30" as="geometry" /></mxCell>
+        <mxCell id="groups" value="Consumer groups:&lt;br&gt;awaaz-pipeline: runs the voice pipeline&lt;br&gt;awaaz-executor: saves confirmed actions&lt;br&gt;awaaz-notifier: creates chat cards&lt;br&gt;awaaz-audit: writes the audit trail&lt;br&gt;awaaz-cache: clears the summary cache&lt;br&gt;awaaz-realtime: pushes Socket.IO events&lt;br&gt;Failed messages are retried, then sent to awaaz.dlq" style="rounded=1;fillColor=#ffffff;strokeColor=#d79b00;align=left;verticalAlign=top;spacingLeft=8;spacingTop=6;fontSize=11;html=1;whiteSpace=wrap;" vertex="1" parent="1"><mxGeometry x="1100" y="300" width="260" height="170" as="geometry" /></mxCell>
+
+        <!-- Data -->
+        <mxCell id="mongo" value="MongoDB replica set&lt;br&gt;tenantId on every business record&lt;br&gt;transactions for money changes" style="rounded=1;fillColor=#d5e8d4;strokeColor=#82b366;fontSize=12;html=1;whiteSpace=wrap;" vertex="1" parent="1"><mxGeometry x="1080" y="520" width="300" height="100" as="geometry" /></mxCell>
+        <mxCell id="redis" value="Redis&lt;br&gt;summary cache, rate-limit counters" style="rounded=1;fillColor=#d5e8d4;strokeColor=#82b366;fontSize=12;html=1;whiteSpace=wrap;" vertex="1" parent="1"><mxGeometry x="1080" y="650" width="300" height="70" as="geometry" /></mxCell>
+
+        <!-- Outside -->
+        <mxCell id="gem" value="Gemini API (outside this system)&lt;br&gt;translate and understand models&lt;br&gt;backup model on 404, 429, 500, 503&lt;br&gt;mock mode when no key is set" style="rounded=1;fillColor=#f5f5f5;strokeColor=#666666;dashed=1;fontSize=12;html=1;whiteSpace=wrap;" vertex="1" parent="1"><mxGeometry x="20" y="330" width="250" height="130" as="geometry" /></mxCell>
+        <mxCell id="ghact" value="GitHub Actions (outside)&lt;br&gt;typecheck, tests, Docker build, browser test" style="rounded=1;fillColor=#f5f5f5;strokeColor=#666666;dashed=1;fontSize=12;html=1;whiteSpace=wrap;" vertex="1" parent="1"><mxGeometry x="20" y="500" width="250" height="70" as="geometry" /></mxCell>
+
+        <!-- Legend -->
+        <mxCell id="lg_box" value="Legend" style="rounded=0;fillColor=none;strokeColor=#999999;verticalAlign=top;align=left;fontStyle=1;fontSize=12;spacingLeft=6;html=1;" vertex="1" parent="1"><mxGeometry x="20" y="630" width="250" height="180" as="geometry" /></mxCell>
+        <mxCell id="lg1" value="" style="rounded=1;fillColor=#dae8fc;strokeColor=#6c8ebf;" vertex="1" parent="1"><mxGeometry x="36" y="660" width="26" height="14" as="geometry" /></mxCell>
+        <mxCell id="lg1t" value="App (browser, web, api)" style="text;html=1;fontSize=11;align=left;" vertex="1" parent="1"><mxGeometry x="70" y="654" width="190" height="24" as="geometry" /></mxCell>
+        <mxCell id="lg2" value="" style="rounded=1;fillColor=#ffe6cc;strokeColor=#d79b00;" vertex="1" parent="1"><mxGeometry x="36" y="688" width="26" height="14" as="geometry" /></mxCell>
+        <mxCell id="lg2t" value="Kafka topic" style="text;html=1;fontSize=11;align=left;" vertex="1" parent="1"><mxGeometry x="70" y="682" width="190" height="24" as="geometry" /></mxCell>
+        <mxCell id="lg3" value="" style="rounded=1;fillColor=#d5e8d4;strokeColor=#82b366;" vertex="1" parent="1"><mxGeometry x="36" y="716" width="26" height="14" as="geometry" /></mxCell>
+        <mxCell id="lg3t" value="Data store (MongoDB, Redis)" style="text;html=1;fontSize=11;align=left;" vertex="1" parent="1"><mxGeometry x="70" y="710" width="190" height="24" as="geometry" /></mxCell>
+        <mxCell id="lg4" value="" style="rounded=1;fillColor=#f5f5f5;strokeColor=#666666;dashed=1;" vertex="1" parent="1"><mxGeometry x="36" y="744" width="26" height="14" as="geometry" /></mxCell>
+        <mxCell id="lg4t" value="Outside service" style="text;html=1;fontSize=11;align=left;" vertex="1" parent="1"><mxGeometry x="70" y="738" width="190" height="24" as="geometry" /></mxCell>
+        <mxCell id="lg5" value="" style="rounded=1;fillColor=#e1d5e7;strokeColor=#9673a6;" vertex="1" parent="1"><mxGeometry x="36" y="772" width="26" height="14" as="geometry" /></mxCell>
+        <mxCell id="lg5t" value="Voice pipeline stage" style="text;html=1;fontSize=11;align=left;" vertex="1" parent="1"><mxGeometry x="70" y="766" width="190" height="24" as="geometry" /></mxCell>
+
+        <!-- Arrows of one voice command (explained under the figure). Each Kafka arrow has its own vertical lane so none cross. -->
+        <mxCell id="e1" value="1" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=block;strokeColor=#333333;fontStyle=1;fontSize=13;labelBackgroundColor=#ffffff;exitX=1;exitY=0.5;entryX=0;entryY=0.5;" edge="1" parent="1" source="mic" target="checks"><mxGeometry relative="1" as="geometry"><Array as="points"><mxPoint x="300" y="215" /></Array></mxGeometry></mxCell>
+        <mxCell id="e2" value="2" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=block;strokeColor=#333333;fontStyle=1;fontSize=13;labelBackgroundColor=#ffffff;exitX=0;exitY=0.5;entryX=1;entryY=0.5;" edge="1" parent="1" source="stt" target="gem"><mxGeometry relative="1" as="geometry"><Array as="points"><mxPoint x="302" y="496" /></Array></mxGeometry></mxCell>
+        <mxCell id="e3" value="3" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=block;strokeColor=#333333;fontStyle=1;fontSize=13;labelBackgroundColor=#ffffff;exitX=1;exitY=0.12;exitDx=0;exitDy=0;entryX=0;entryY=0.5;" edge="1" parent="1" source="c_api" target="t_voice"><mxGeometry relative="1" as="geometry"><Array as="points"><mxPoint x="1000" y="267" /></Array></mxGeometry></mxCell>
+        <mxCell id="e4" value="4" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=block;strokeColor=#333333;fontStyle=1;fontSize=13;labelBackgroundColor=#ffffff;exitX=1;exitY=0.34;exitDx=0;exitDy=0;entryX=0;entryY=0.5;" edge="1" parent="1" source="c_api" target="t_interp"><mxGeometry relative="1" as="geometry"><Array as="points"><mxPoint x="1020" y="390" /></Array></mxGeometry></mxCell>
+        <mxCell id="e5" value="5" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=block;strokeColor=#333333;fontStyle=1;fontSize=13;labelBackgroundColor=#ffffff;exitX=1;exitY=0.56;exitDx=0;exitDy=0;entryX=0;entryY=0.5;" edge="1" parent="1" source="c_api" target="t_conf"><mxGeometry relative="1" as="geometry"><Array as="points"><mxPoint x="1040" y="514" /></Array></mxGeometry></mxCell>
+        <mxCell id="e7" value="7" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=block;strokeColor=#333333;fontStyle=1;fontSize=13;labelBackgroundColor=#ffffff;exitX=1;exitY=0.73;exitDx=0;exitDy=0;entryX=0;entryY=0.5;" edge="1" parent="1" source="c_api" target="t_domain"><mxGeometry relative="1" as="geometry"><Array as="points"><mxPoint x="1060" y="610" /></Array></mxGeometry></mxCell>
+        <mxCell id="e6" value="6" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=block;strokeColor=#333333;fontStyle=1;fontSize=13;labelBackgroundColor=#ffffff;exitX=1;exitY=0.9;exitDx=0;exitDy=0;entryX=0;entryY=0.5;" edge="1" parent="1" source="c_api" target="mongo"><mxGeometry relative="1" as="geometry"><Array as="points"><mxPoint x="1075" y="704" /></Array></mxGeometry></mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>

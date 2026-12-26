@@ -1,0 +1,22 @@
+# On every push: type check, tests against real MongoDB, Redis and Kafka, builds, and the browser test in mock mode.
+name: CI
+on: [push, pull_request]
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - name: Create .env (mock mode)
+        run: sed "s/^JWT_SECRET=.*/JWT_SECRET=$(openssl rand -hex 32)/; s/^OTP_SECRET=.*/OTP_SECRET=$(openssl rand -hex 32)/" .env.example > .env
+      - name: Start MongoDB, Redis and Kafka
+        run: docker compose up -d --wait mongo redis kafka
+      - name: API type check and tests
+        working-directory: api
+        run: npm ci && npm run typecheck && npm test
+      - name: Start the whole app
+        run: docker compose up -d --build --wait
+      - name: Browser test
+        working-directory: web
+        run: npm ci && npm run typecheck && npx playwright install --with-deps chromium && npx playwright test

@@ -1,0 +1,37 @@
+@import 'tailwindcss';
+
+/* Black, white and greys only. */
+@theme {
+  --color-ink: #000000;
+  --color-ink-2: #5e5e63;      /* 6.3:1 on white */
+  --color-line: #e0e0e3;
+  --color-panel: #f5f5f7;
+  --color-card: #f0f0f2;
+  --color-bubble: #e9e9eb;
+  --color-soft: #e8e8eb;
+  --color-picked: #e3e3e7;
+  --color-avatar: #d2d2d6;
+  /* Nastaliq is tall: every text size keeps the line height of the page. */
+  --text-xs--line-height: inherit;
+  --text-sm--line-height: inherit;
+  --text-lg--line-height: inherit;
+  --text-xl--line-height: inherit;
+  --text-2xl--line-height: inherit;
+  --text-3xl--line-height: inherit;
+  --text-4xl--line-height: inherit;
+  --text-6xl--line-height: inherit;
+  --font-nastaliq: 'Inter Variable', 'Noto Nastaliq Urdu', serif;
+  --font-naskh: 'Inter Variable', 'Noto Naskh Arabic', serif;
+}
+
+body { background: #fff; color: var(--color-ink); font-family: var(--font-nastaliq); line-height: 2; -webkit-font-smoothing: antialiased; }
+/* Pashto and Sindhi are written in Naskh; the Nastaliq font does not have all their letters. */
+[lang='ps'], [lang='sd'] { font-family: var(--font-naskh); line-height: 1.7; }
+.num { direction: ltr; unicode-bidi: isolate; font-variant-numeric: tabular-nums; }
+button { cursor: pointer; }
+button:disabled { opacity: 0.5; cursor: default; }
+:focus-visible { outline: 3px solid var(--color-ink); outline-offset: 2px; }
+
+@keyframes bar { 0%, 100% { transform: scaleY(0.25); } 50% { transform: scaleY(1); } }
+.bar { animation: bar 1s ease-in-out infinite; }
+@media (prefers-reduced-motion: reduce) { .bar, .animate-spin { animation: none; } }

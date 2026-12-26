@@ -1,0 +1,571 @@
+{
+  "catalogue": {
+    "customer.create": {
+      "kind": "change",
+      "description": "Add a new customer",
+      "params": {
+        "name": {
+          "kind": "text",
+          "description": "customer name",
+          "required": true
+        },
+        "phone": {
+          "kind": "phone",
+          "description": "mobile number, digits only",
+          "required": false
+        }
+      }
+    },
+    "customer.update": {
+      "kind": "change",
+      "description": "Change a customer's name or phone",
+      "params": {
+        "customerName": {
+          "kind": "text",
+          "description": "current customer name",
+          "required": true
+        },
+        "newName": {
+          "kind": "text",
+          "description": "new name",
+          "required": false
+        },
+        "phone": {
+          "kind": "phone",
+          "description": "new mobile number",
+          "required": false
+        }
+      }
+    },
+    "product.create": {
+      "kind": "change",
+      "description": "Add a new product",
+      "params": {
+        "name": {
+          "kind": "text",
+          "description": "product name",
+          "required": true
+        },
+        "unit": {
+          "kind": "enum",
+          "values": [
+            "piece",
+            "packet",
+            "kg",
+            "gram",
+            "litre",
+            "metre",
+            "dozen",
+            "box",
+            "bag",
+            "bottle",
+            "suit"
+          ],
+          "description": "unit",
+          "required": false
+        },
+        "price": {
+          "kind": "money",
+          "description": "selling price per unit",
+          "required": false
+        },
+        "stockQty": {
+          "kind": "qty",
+          "description": "opening stock",
+          "required": false
+        }
+      }
+    },
+    "product.update": {
+      "kind": "change",
+      "description": "Change a product's price, name or unit",
+      "params": {
+        "productName": {
+          "kind": "text",
+          "description": "current product name",
+          "required": true
+        },
+        "price": {
+          "kind": "money",
+          "description": "new selling price per unit",
+          "required": false
+        },
+        "newName": {
+          "kind": "text",
+          "description": "new name",
+          "required": false
+        },
+        "unit": {
+          "kind": "enum",
+          "values": [
+            "piece",
+            "packet",
+            "kg",
+            "gram",
+            "litre",
+            "metre",
+            "dozen",
+            "box",
+            "bag",
+            "bottle",
+            "suit"
+          ],
+          "description": "unit",
+          "required": false
+        }
+      }
+    },
+    "stock.add": {
+      "kind": "change",
+      "description": "Stock came in",
+      "params": {
+        "productName": {
+          "kind": "text",
+          "description": "product name",
+          "required": true
+        },
+        "qty": {
+          "kind": "qty",
+          "description": "quantity added",
+          "required": true
+        },
+        "unitPrice": {
+          "kind": "money",
+          "description": "selling price per unit, if said",
+          "required": false
+        }
+      }
+    },
+    "stock.reduce": {
+      "kind": "change",
+      "description": "Stock went out (damaged, used, lost)",
+      "params": {
+        "productName": {
+          "kind": "text",
+          "description": "product name",
+          "required": true
+        },
+        "qty": {
+          "kind": "qty",
+          "description": "quantity removed",
+          "required": true
+        },
+        "reason": {
+          "kind": "text",
+          "description": "reason",
+          "required": false
+        }
+      }
+    },
+    "stock.adjust": {
+      "kind": "change",
+      "description": "Set stock to the counted quantity",
+      "params": {
+        "productName": {
+          "kind": "text",
+          "description": "product name",
+          "required": true
+        },
+        "qty": {
+          "kind": "qty",
+          "description": "counted quantity now in stock",
+          "required": true
+        }
+      }
+    },
+    "invoice.create": {
+      "kind": "change",
+      "description": "Sale to a customer (creates a bill)",
+      "params": {
+        "customerName": {
+          "kind": "text",
+          "description": "customer name",
+          "required": true
+        },
+        "items": {
+          "kind": "items",
+          "item": {
+            "productName": {
+              "kind": "text",
+              "description": "product or item name",
+              "required": true
+            },
+            "qty": {
+              "kind": "qty",
+              "description": "quantity; 1 if the owner says \"a\" or \"one\"",
+              "required": true
+            },
+            "unitPrice": {
+              "kind": "money",
+              "description": "price per unit in rupees, only if the owner said it",
+              "required": false
+            }
+          },
+          "description": "items sold",
+          "required": true
+        }
+      }
+    },
+    "invoice.discount": {
+      "kind": "change",
+      "description": "Discount on a bill",
+      "params": {
+        "customerName": {
+          "kind": "text",
+          "description": "customer name",
+          "required": true
+        },
+        "amount": {
+          "kind": "money",
+          "description": "discount in rupees",
+          "required": true
+        },
+        "invoiceNumber": {
+          "kind": "text",
+          "description": "bill number like INV-000012, if said",
+          "required": false
+        }
+      }
+    },
+    "payment.record": {
+      "kind": "change",
+      "description": "Customer paid money",
+      "params": {
+        "customerName": {
+          "kind": "text",
+          "description": "customer name",
+          "required": true
+        },
+        "amount": {
+          "kind": "money",
+          "description": "amount paid in rupees",
+          "required": true
+        },
+        "method": {
+          "kind": "enum",
+          "values": [
+            "cash",
+            "bank",
+            "easypaisa",
+            "jazzcash",
+            "other"
+          ],
+          "description": "how they paid",
+          "required": false
+        }
+      }
+    },
+    "message.send": {
+      "kind": "change",
+      "description": "Send a chat message to a customer",
+      "params": {
+        "customerName": {
+          "kind": "text",
+          "description": "customer name",
+          "required": true
+        },
+        "text": {
+          "kind": "message",
+          "required": true,
+          "description": "the message, as the owner would say it to the customer"
+        }
+      }
+    },
+    "reminder.send": {
+      "kind": "change",
+      "description": "Send a payment reminder to a customer",
+      "params": {
+        "customerName": {
+          "kind": "text",
+          "description": "customer name",
+          "required": true
+        }
+      }
+    },
+    "customer.search": {
+      "kind": "query",
+      "description": "Find customers",
+      "params": {
+        "query": {
+          "kind": "text",
+          "description": "name to look for",
+          "required": false
+        }
+      }
+    },
+    "product.search": {
+      "kind": "query",
+      "description": "Find products / check stock of a product",
+      "params": {
+        "query": {
+          "kind": "text",
+          "description": "product name",
+          "required": false
+        }
+      }
+    },
+    "invoice.search": {
+      "kind": "query",
+      "description": "List bills",
+      "params": {
+        "customerName": {
+          "kind": "text",
+          "description": "customer name",
+          "required": false
+        },
+        "status": {
+          "kind": "enum",
+          "values": [
+            "unpaid",
+            "partly_paid",
+            "paid"
+          ],
+          "description": "bill status",
+          "required": false
+        }
+      }
+    },
+    "invoice.get": {
+      "kind": "query",
+      "description": "Show one bill (by number, or a customer's last bill)",
+      "params": {
+        "invoiceNumber": {
+          "kind": "text",
+          "description": "bill number like INV-000012",
+          "required": false
+        },
+        "customerName": {
+          "kind": "text",
+          "description": "customer name, for their last bill",
+          "required": false
+        }
+      }
+    },
+    "report.daily_sales": {
+      "kind": "query",
+      "description": "Sales of a day",
+      "params": {
+        "date": {
+          "kind": "date",
+          "description": "\"today\", \"yesterday\" or YYYY-MM-DD"
+        }
+      }
+    },
+    "report.pending_dues": {
+      "kind": "query",
+      "description": "Who owes money / total dues",
+      "params": {}
+    },
+    "report.best_customer": {
+      "kind": "query",
+      "description": "Best customers by spending",
+      "params": {
+        "period": {
+          "kind": "enum",
+          "values": [
+            "today",
+            "week",
+            "month",
+            "all"
+          ],
+          "description": "period",
+          "required": false
+        }
+      }
+    },
+    "report.inventory": {
+      "kind": "query",
+      "description": "Stock report / low stock",
+      "params": {}
+    },
+    "report.daily_summary": {
+      "kind": "query",
+      "description": "Summary of the business day",
+      "params": {
+        "date": {
+          "kind": "date",
+          "description": "\"today\", \"yesterday\" or YYYY-MM-DD"
+        }
+      }
+    },
+    "unsupported": {
+      "kind": "none",
+      "description": "A business request this app cannot do",
+      "params": {
+        "request": {
+          "kind": "text",
+          "description": "what was asked, in English",
+          "required": false
+        }
+      }
+    },
+    "unrelated": {
+      "kind": "none",
+      "description": "Not about the business (chat, weather, jokes, ...)",
+      "params": {}
+    }
+  },
+  "jsonSchema": {
+    "type": "object",
+    "required": [
+      "actions"
+    ],
+    "properties": {
+      "actions": {
+        "type": "array",
+        "maxItems": 5,
+        "items": {
+          "type": "object",
+          "required": [
+            "type",
+            "params"
+          ],
+          "properties": {
+            "type": {
+              "type": "string",
+              "enum": [
+                "customer.create",
+                "customer.update",
+                "product.create",
+                "product.update",
+                "stock.add",
+                "stock.reduce",
+                "stock.adjust",
+                "invoice.create",
+                "invoice.discount",
+                "payment.record",
+                "message.send",
+                "reminder.send",
+                "customer.search",
+                "product.search",
+                "invoice.search",
+                "invoice.get",
+                "report.daily_sales",
+                "report.pending_dues",
+                "report.best_customer",
+                "report.inventory",
+                "report.daily_summary",
+                "unsupported",
+                "unrelated"
+              ]
+            },
+            "params": {
+              "type": "object",
+              "properties": {
+                "name": {
+                  "type": "string"
+                },
+                "phone": {
+                  "type": "string"
+                },
+                "customerName": {
+                  "type": "string"
+                },
+                "newName": {
+                  "type": "string"
+                },
+                "unit": {
+                  "type": "string",
+                  "enum": [
+                    "piece",
+                    "packet",
+                    "kg",
+                    "gram",
+                    "litre",
+                    "metre",
+                    "dozen",
+                    "box",
+                    "bag",
+                    "bottle",
+                    "suit"
+                  ]
+                },
+                "price": {
+                  "type": "integer"
+                },
+                "stockQty": {
+                  "type": "number"
+                },
+                "productName": {
+                  "type": "string"
+                },
+                "qty": {
+                  "type": "number"
+                },
+                "unitPrice": {
+                  "type": "integer"
+                },
+                "reason": {
+                  "type": "string"
+                },
+                "items": {
+                  "type": "array",
+                  "maxItems": 20,
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "productName": {
+                        "type": "string"
+                      },
+                      "qty": {
+                        "type": "number"
+                      },
+                      "unitPrice": {
+                        "type": "integer"
+                      }
+                    }
+                  }
+                },
+                "amount": {
+                  "type": "integer"
+                },
+                "invoiceNumber": {
+                  "type": "string"
+                },
+                "method": {
+                  "type": "string",
+                  "enum": [
+                    "cash",
+                    "bank",
+                    "easypaisa",
+                    "jazzcash",
+                    "other"
+                  ]
+                },
+                "text": {
+                  "type": "string"
+                },
+                "query": {
+                  "type": "string"
+                },
+                "status": {
+                  "type": "string",
+                  "enum": [
+                    "unpaid",
+                    "partly_paid",
+                    "paid"
+                  ]
+                },
+                "date": {
+                  "type": "string"
+                },
+                "period": {
+                  "type": "string",
+                  "enum": [
+                    "today",
+                    "week",
+                    "month",
+                    "all"
+                  ]
+                },
+                "request": {
+                  "type": "string"
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}

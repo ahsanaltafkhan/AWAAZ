@@ -1,0 +1,6 @@
+[
+  { "file": "ur-01.wav", "language": "ur", "transcript": "احمد کو سلائی مشین کا بارہ ہزار روپے کا بل بھیج دو",
+    "actions": [{ "type": "invoice.create", "params": { "customerName": "احمد", "items": [{ "productName": "سلائی مشین", "qty": 1, "unitPrice": 12000 }] } }] },
+  { "file": "ur-02.wav", "language": "ur", "transcript": "احمد نے دو ہزار روپے دیے",
+    "actions": [{ "type": "payment.record", "params": { "customerName": "احمد", "amount": 2000 } }] }
+]
