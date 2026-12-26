@@ -1,6 +1,7 @@
 // REST client for the Awaaz API.
 // The access token lives in memory; the refresh token in localStorage (rotated on every refresh,
 // reuse is detected by the API). A 401 triggers one refresh and a retry.
+// Empty = the same address as the page (online, behind one web server).
 export const API_URL = process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:4000';
 
 export type Role = 'owner' | 'customer';

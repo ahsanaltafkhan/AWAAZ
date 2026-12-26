@@ -15,7 +15,10 @@ const otpHash = (phone: string, role: string, code: string) =>
   crypto.createHmac('sha256', config.OTP_SECRET).update(`${phone}:${role}:${code}`).digest('hex');
 
 // ---------------------------------------------------------------- OTP
+const DEMO_TRIES = 30;   // for each demo number in 10 minutes, right or wrong, so the fixed code cannot be guessed
+
 export async function requestOtp(phone: string, role: Role) {
+  if (config.demoPhones.includes(phone)) return { expiresInSec: config.OTP_TTL_SEC };   // the code is fixed: nothing to send
   // Per-phone limit (Redis, falls back to memory). Per-IP limit is applied by middleware.
   const n = await hitCounter(`otp:rl:${sha256(phone)}`, config.OTP_REQUEST_WINDOW_SEC);
   if (n > config.OTP_MAX_REQUESTS_PER_WINDOW) throw Errors.tooMany('Too many codes requested for this number. Try again later.');
@@ -32,6 +35,11 @@ export async function requestOtp(phone: string, role: Role) {
 }
 
 async function checkOtp(phone: string, role: Role, code: string) {
+  if (config.demoPhones.includes(phone)) {
+    if (await hitCounter(`otp:demo:${sha256(phone)}`, 10 * 60) > DEMO_TRIES) throw Errors.tooMany();
+    if (crypto.timingSafeEqual(Buffer.from(otpHash(phone, role, code), 'hex'), Buffer.from(otpHash(phone, role, config.DEMO_CODE), 'hex'))) return;
+    throw new AppError(401, 'OTP_INVALID', 'Wrong code.');
+  }
   const rec = await OtpRecord.findOne({ phone, role });
   if (!rec || rec.expiresAt < new Date()) throw new AppError(401, 'OTP_INVALID', 'Code is wrong or has expired. Request a new one.');
   if (rec.attempts >= config.OTP_MAX_ATTEMPTS) {

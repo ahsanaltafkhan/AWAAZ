@@ -8,6 +8,7 @@ import { GoogleGenAI } from '@google/genai';
 import { config } from '../../config';
 import { AppError } from '../../platform/errors';
 import { logger } from '../../platform/logger';
+import { countAiRequest } from './aiLimit';
 
 const VOICE = 'Kore';
 const KEEP_FILES = 500;   // about 75 MB; the oldest are deleted first
@@ -16,6 +17,7 @@ export type Speaker = (text: string) => Promise<Buffer>;
 function geminiSpeaker(): Speaker {
   const ai = new GoogleGenAI({ apiKey: config.GEMINI_API_KEY, httpOptions: { apiVersion: 'v1beta', timeout: config.SPEECH_TIMEOUT_MS } });   // speech needs v1beta
   return async (text) => {
+    await countAiRequest();
     for (const model of config.speechModels) {
       try {
         const r = await ai.interactions.create({

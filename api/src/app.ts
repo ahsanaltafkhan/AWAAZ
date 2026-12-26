@@ -1,6 +1,7 @@
 // Express application (no listening here, so tests can drive it with Supertest).
 import express from 'express';
 import pinoHttp from 'pino-http';
+import { config } from './config';
 import { logger } from './platform/logger';
 import { getContext } from './platform/context';
 import { requestContext, securityHeaders, corsPolicy, apiLimiter, authLimiter, noStore } from './platform/security';
@@ -29,7 +30,7 @@ import { portalRouter } from './modules/portal/portal.routes';
 export function createApp() {
   const app = express();
   app.disable('x-powered-by');
-  app.set('trust proxy', 'loopback');
+  app.set('trust proxy', config.TRUST_PROXY);
 
   app.use(requestContext);
   app.use(pinoHttp({

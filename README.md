@@ -88,3 +88,7 @@ The app allows 30 login requests in 10 minutes. After several browser test runs 
 
 A recording is deleted as soon as it has been turned into text. In Gemini mode it is sent to Google, and on the free
 tier Google may use it to improve its products, so do not use real customer data. Mock mode sends nothing.
+
+## Put it online
+
+See [docs/HOSTING.md](docs/HOSTING.md): one Ubuntu server, one script, HTTPS and a demo login.

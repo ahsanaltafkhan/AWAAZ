@@ -11,7 +11,7 @@ let socket: Socket | null = null;
 
 function connect() {
   if (socket || !loadSession()) return;
-  socket = io(API_URL, { auth: (cb) => cb({ token: loadSession()?.accessToken }), transports: ['websocket'], reconnectionDelayMax: 5000 });
+  socket = io(API_URL || window.location.origin, { auth: (cb) => cb({ token: loadSession()?.accessToken }), transports: ['websocket'], reconnectionDelayMax: 5000 });
   socket.onAny((event: string, data: unknown) => handlers.get(event)?.forEach((h) => h(data)));
   // The 15 minute token has expired: any API call renews it, then connect again.
   socket.on('connect_error', (e) => { if (e.message === 'UNAUTHORIZED') void api('/me').then(() => socket?.connect(), () => undefined); });

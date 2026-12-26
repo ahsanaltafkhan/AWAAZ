@@ -250,3 +250,12 @@ Newest entries at the bottom. Each entry: date, phase, what was done, decisions,
 * "Correct it" is not a yes: it asks again.
 * Server tests 400 of 400, browser tests 6 of 6 (`english.spec.ts` also checks that no Urdu word is left on the pages it opens).
 * Real Gemini: 5 typed English sentences, 1 Urdu sentence and 1 computer-spoken English recording, all right. A real microphone is still to be tried.
+
+## Ready for a server on the internet
+
+* `docker-compose.server.yml` adds Caddy: website, API and live updates behind one HTTPS address. The normal start on a PC is unchanged.
+* `deploy/server.sh` installs and starts everything on Ubuntu, and finds the new address after each restart. Guide: `docs/HOSTING.md`.
+* Demo numbers (`DEMO_PHONES`, `DEMO_CODE`) log in with one fixed code, because no real SMS is sent. 30 tries in 10 minutes. Off unless set.
+* `AI_DAILY_LIMIT` caps the Gemini requests a day for all shops together. Off unless set.
+* Server tests 404 of 404. Browser tests 6 of 6 over HTTPS and 6 of 6 on the normal address.
+* The setup script ran in a clean Ubuntu container with stand-ins for Docker and systemd. It has not run on a real server yet.

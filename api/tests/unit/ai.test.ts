@@ -7,6 +7,9 @@ import { mockClient } from '../../src/modules/voice/mockClient';
 import { inOwnersScript } from '../../src/modules/voice/audio';
 import { validateIntent } from '../../src/modules/voice/catalogue';
 import sentences from '../../src/modules/voice/mockSentences.json';
+import { config } from '../../src/config';
+import { hitCounter } from '../../src/platform/redis';
+import { pktDate } from '../../src/platform/time';
 import { wav } from '../helpers';
 
 let server: http.Server, baseUrl: string;
@@ -31,6 +34,18 @@ beforeEach(() => { requests = []; replies = []; });
 const gemini = () => createGeminiClient({ apiKey: 'test-key', models: ['first', 'second'], baseUrl });
 
 describe('gemini client', () => {
+  it('stops at the daily limit without asking Google', async () => {
+    const day = `ai:requests:${pktDate()}`;
+    config.AI_DAILY_LIMIT = 1_000_000;
+    const used = await hitCounter(day, 60);   // other tests may have counted already
+    config.AI_DAILY_LIMIT = used + 1;
+    try {
+      replies = [{ json: { english: 'Ahmed paid' } }];
+      expect((await gemini().translate('احمد نے پیسے دیے', 'ur')).english).toBe('Ahmed paid');
+      await expect(gemini().translate('احمد نے پیسے دیے', 'ur')).rejects.toMatchObject({ code: 'AI_QUOTA', status: 429 });
+      expect(requests).toHaveLength(1);
+    } finally { config.AI_DAILY_LIMIT = 0; }
+  });
   it('sends the recording as WAV and returns the transcript', async () => {
     replies = [{ json: { transcript: 'احمد نے پیسے دیے', clear: true } }];
     expect(await gemini().transcribe(wav(), 'ur')).toEqual({ transcript: 'احمد نے پیسے دیے', clear: true, model: 'first' });

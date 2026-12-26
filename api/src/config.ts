@@ -3,6 +3,7 @@
 import path from 'node:path';
 import dotenv from 'dotenv';
 import { z } from 'zod';
+import { normalizePhone } from './modules/auth/phone';
 
 dotenv.config({ path: path.resolve(__dirname, '../../.env'), quiet: true });
 
@@ -23,11 +24,16 @@ const schema = z.object({
   OTP_MAX_ATTEMPTS: z.coerce.number().default(5),
   OTP_MAX_REQUESTS_PER_WINDOW: z.coerce.number().default(3),
   OTP_REQUEST_WINDOW_SEC: z.coerce.number().default(10 * 60),
+  // Online demo: these numbers log in with one fixed code, because no real SMS is sent. Empty = off.
+  DEMO_PHONES: z.string().default(''),
+  DEMO_CODE: z.string().default(''),
+  TRUST_PROXY: z.string().default('loopback'),   // whose X-Forwarded-For is believed (the web server in front, when online)
   LOG_LEVEL: z.string().default('info'),
   // Voice. 'gemini' needs a free key from https://aistudio.google.com; 'mock' works offline with typed sentences.
   AI_PROVIDER: z.enum(['gemini', 'mock']).default('mock'),
   GEMINI_API_KEY: z.string().default(''),
   GEMINI_MODELS: z.string().default('gemini-3.5-flash-lite,gemini-3.1-flash-lite'),   // tried in this order
+  AI_DAILY_LIMIT: z.coerce.number().int().min(0).default(0),   // Gemini requests a day for all shops together; 0 = no limit
   AI_TIMEOUT_MS: z.coerce.number().default(30_000),
   AUDIO_DIR: z.string().default(path.resolve(__dirname, '../../data/audio')),
   SPEECH_DIR: z.string().default(path.resolve(__dirname, '../../data/speech')),   // sentences that were read aloud
@@ -46,7 +52,8 @@ const schema = z.object({
   BUS_RETRY_BASE_MS: z.coerce.number().int().min(0).default(250), // backoff: base * 2^(attempt-1)
   CACHE_TTL_SEC: z.coerce.number().int().min(1).default(300),     // safety net; events invalidate sooner
   RATE_LIMIT_PER_MIN: z.coerce.number().int().min(1).default(300),  // per client IP on /api/v1 (raised only for load tests)
-}).refine((c) => c.AI_PROVIDER === 'mock' || c.GEMINI_API_KEY, { path: ['GEMINI_API_KEY'], message: 'GEMINI_API_KEY is missing. Add it to .env, or set AI_PROVIDER=mock' });
+}).refine((c) => c.AI_PROVIDER === 'mock' || c.GEMINI_API_KEY, { path: ['GEMINI_API_KEY'], message: 'GEMINI_API_KEY is missing. Add it to .env, or set AI_PROVIDER=mock' })
+  .refine((c) => !c.DEMO_PHONES || /^\d{6}$/.test(c.DEMO_CODE), { path: ['DEMO_CODE'], message: 'DEMO_CODE must be 6 digits when DEMO_PHONES is set' });
 
 const parsed = schema.safeParse(process.env);
 if (!parsed.success) {
@@ -61,6 +68,7 @@ export const config = {
   kafkaBrokers: parsed.data.KAFKA_BROKERS.split(',').map((s) => s.trim()),
   geminiModels: parsed.data.GEMINI_MODELS.split(',').map((s) => s.trim()).filter(Boolean),
   speechModels: parsed.data.GEMINI_SPEECH_MODELS.split(',').map((s) => s.trim()).filter(Boolean),
+  demoPhones: parsed.data.DEMO_PHONES.split(',').map((s) => normalizePhone(s.trim())).filter(Boolean),
   voiceTextInput: parsed.data.VOICE_TEXT_INPUT === 'true',
   isTest: parsed.data.NODE_ENV === 'test',
   isProd: parsed.data.NODE_ENV === 'production',

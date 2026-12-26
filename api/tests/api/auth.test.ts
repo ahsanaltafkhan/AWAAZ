@@ -1,9 +1,10 @@
-import { describe, it, expect } from 'vitest';
+import { afterAll, beforeAll, describe, it, expect } from 'vitest';
 import request from 'supertest';
 import jwt from 'jsonwebtoken';
 import { app, login, newPhone, e164, sentCodes } from '../helpers';
 import { OtpRecord } from '../../src/modules/auth/auth.models';
 import { Business } from '../../src/modules/businesses/business.model';
+import { config } from '../../src/config';
 import { User } from '../../src/modules/users/user.model';
 
 const req = () => request(app);
@@ -139,5 +140,32 @@ describe('role-based access and onboarding', () => {
     expect(me.body.business).toMatchObject({ name: 'Riaz Tailors', language: 'pa', onboarded: true });
     const again = await login('owner', o.phone);
     expect(again.onboarded).toBe(true);
+  });
+});
+
+describe('demo numbers for an online demo', () => {
+  const demo = newPhone();
+  beforeAll(() => { config.demoPhones = [e164(demo)]; config.DEMO_CODE = '246810'; });
+  afterAll(() => { config.demoPhones = []; config.DEMO_CODE = ''; });
+
+  it('a demo number logs in with the fixed code, more than once, and nothing is sent', async () => {
+    for (let i = 0; i < 5; i++) await otp(demo).expect(200);   // more than a normal number may ask
+    expect(sentCodes.last.has(e164(demo))).toBe(false);
+    const first = await verify(demo, '246810').expect(200);
+    const second = await verify(demo, '246810').expect(200);
+    expect(second.body.isNew).toBe(false);
+    expect((jwt.decode(second.body.accessToken) as any).tid).toBe((jwt.decode(first.body.accessToken) as any).tid);
+  });
+  it('the fixed code opens no other number', async () => {
+    const other = newPhone();
+    await verify(other, '246810').expect(401);
+    await otp(other).expect(200);
+    if (sentCodes.last.get(e164(other)) !== '246810') await verify(other, '246810').expect(401);
+  });
+  it('the fixed code cannot be guessed: after 30 tries even the right one waits', async () => {
+    const phone = newPhone();
+    config.demoPhones = [e164(phone)];
+    for (let i = 0; i < 30; i++) await verify(phone, '000000').expect(401);
+    await verify(phone, '246810').expect(429);
   });
 });

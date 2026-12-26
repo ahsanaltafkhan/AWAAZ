@@ -1,0 +1,26 @@
+# For a server on the internet: the website and the API behind one HTTPS address. Used by deploy/server.sh.
+#   docker compose -f docker-compose.yml -f docker-compose.server.yml up -d --build --wait
+# SITE_ADDRESS is the host name, for example 3-120-10-20.sslip.io
+services:
+  caddy:                               # the only service that can be reached from the internet
+    image: caddy:2-alpine
+    environment: { SITE_ADDRESS: "${SITE_ADDRESS:?SITE_ADDRESS is missing}" }
+    ports: ["80:80", "443:443"]
+    volumes: ["./deploy/Caddyfile:/etc/caddy/Caddyfile:ro", "caddy-data:/data"]   # /data keeps the certificate
+    depends_on:
+      api: { condition: service_healthy }
+      web: { condition: service_started }
+    restart: unless-stopped
+
+  api:
+    environment:
+      CORS_ORIGINS: "https://${SITE_ADDRESS}"
+      TRUST_PROXY: loopback, uniquelocal   # Caddy, on Docker's own network, tells the visitor's address
+
+  web:
+    image: kiryana-web-server            # its own name: the normal image looks for the API on localhost
+    build:
+      args: { NEXT_PUBLIC_API_URL: "" }  # empty = the same address as the page
+
+volumes:
+  caddy-data:

@@ -8,6 +8,7 @@ import { pktDate } from '../../platform/time';
 import type { Language } from '../businesses/business.model';
 import { catalogueText, intentJsonSchema } from './catalogue';
 import type { AiClient } from './aiClient';
+import { countAiRequest } from './aiLimit';
 
 const LANGUAGE_NAME: Record<Language, string> = {
   ur: 'Urdu', pa: 'Pakistani Punjabi (Shahmukhi script)', ps: 'Pashto', sd: 'Sindhi', skr: 'Saraiki', en: 'English',
@@ -22,6 +23,7 @@ export function createGeminiClient({ apiKey, models, baseUrl }: { apiKey: string
   const ai = new GoogleGenAI({ apiKey, httpOptions: { timeout: config.AI_TIMEOUT_MS, ...(baseUrl && { baseUrl }) } });
 
   async function ask(systemInstruction: string, part: Part, schema?: object) {
+    await countAiRequest();
     let status: number | undefined;
     for (const model of models) {
       try {
