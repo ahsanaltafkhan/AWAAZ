@@ -18,6 +18,7 @@ import { normalizeName } from '../../platform/text';
 import { dateOf } from '../../platform/time';
 import { cancelInvoice, cancelPayment, ledger, openKhata } from '../khata/khata.module';
 import { changeOrderLine, moveOrder, ownerOrders, setOrdersClosed } from '../orders/order.service';
+import { cancelCash, closeDay, setOpening, takeCash } from '../cash/cash.module';
 import type { Message, ResolvedAction } from './resolver';
 
 export interface ActionResult { type: string; ok: boolean; ref?: Record<string, unknown>; error?: { code: string; message: string } }
@@ -31,6 +32,7 @@ export async function answerQueries(actions: ResolvedAction[]) {
     switch (a.type) {
       case 'customer.account': data = await ledger(a.customer!.id!); break;
       case 'customer.search': data = await searchCustomers(p.query ?? undefined, 10); break;
+      case 'report.collect': data = await reports.toCollect(10); break;
       case 'report.orders': data = (await ownerOrders()).items.filter((o) => o.status !== 'delivered'); break;
       case 'report.shopping': data = await shoppingList(); break;
       case 'product.search': data = await searchProducts(p.query ?? undefined, 10); break;
@@ -173,6 +175,10 @@ export async function executeChanges(actions: ResolvedAction[], voiceCommandId: 
           ref = { orderId: o.id, status: o.status, invoiceNumber: o.invoiceNumber };
           break;
         }
+        case 'cash.opening': await setOpening({ amount: p.amount, voiceCommandId }); break;
+        case 'cash.out': ref = { cashId: String((await takeCash({ amount: p.amount, reason: p.reason ?? undefined, voiceCommandId }))._id) }; break;
+        case 'cash.cancel': await cancelCash({ id: a.entry!.id, voiceCommandId }); break;
+        case 'day.close': { const c = await closeDay({ counted: p.amount, voiceCommandId }); ref = { expected: c.expected, counted: c.counted }; break; }
         case 'orders.close': case 'orders.open': await setOrdersClosed(a.type === 'orders.close'); break;
         case 'reminder.send': {
           const r = await sendReminder({ customerId: await customerId(a), voiceCommandId });

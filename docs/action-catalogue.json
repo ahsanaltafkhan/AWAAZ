@@ -63,7 +63,8 @@
         "amount": {
           "kind": "money",
           "description": "old balance in rupees",
-          "required": true
+          "required": true,
+          "zero": false
         }
       }
     },
@@ -97,7 +98,8 @@
         "price": {
           "kind": "money",
           "description": "selling price per unit",
-          "required": true
+          "required": true,
+          "zero": false
         },
         "stockQty": {
           "kind": "qty",
@@ -118,7 +120,8 @@
         "price": {
           "kind": "money",
           "description": "new selling price per unit",
-          "required": false
+          "required": false,
+          "zero": false
         },
         "newName": {
           "kind": "text",
@@ -211,7 +214,8 @@
         "unitPrice": {
           "kind": "money",
           "description": "selling price per unit, if said",
-          "required": false
+          "required": false,
+          "zero": false
         }
       }
     },
@@ -277,7 +281,8 @@
             "unitPrice": {
               "kind": "money",
               "description": "price per unit in rupees, only if the owner said it",
-              "required": false
+              "required": false,
+              "zero": false
             },
             "unit": {
               "kind": "enum",
@@ -304,7 +309,8 @@
         "amount": {
           "kind": "money",
           "description": "total bill amount in rupees, when the owner gives an amount and no quantity (for one item the quantity is worked out from it)",
-          "required": false
+          "required": false,
+          "zero": false
         },
         "paid": {
           "kind": "enum",
@@ -334,7 +340,8 @@
         "amount": {
           "kind": "money",
           "description": "discount in rupees",
-          "required": true
+          "required": true,
+          "zero": false
         },
         "invoiceNumber": {
           "kind": "text",
@@ -355,7 +362,8 @@
         "amount": {
           "kind": "money",
           "description": "amount paid in rupees",
-          "required": true
+          "required": true,
+          "zero": false
         },
         "method": {
           "kind": "enum",
@@ -404,7 +412,8 @@
         "amount": {
           "kind": "money",
           "description": "amount of that payment, if said",
-          "required": false
+          "required": false,
+          "zero": false
         },
         "reason": {
           "kind": "text",
@@ -587,6 +596,59 @@
       "description": "Take online orders again",
       "params": {}
     },
+    "cash.opening": {
+      "kind": "change",
+      "description": "How much cash was in the drawer when the shop opened today",
+      "params": {
+        "amount": {
+          "kind": "money",
+          "description": "cash at opening in rupees",
+          "required": true,
+          "zero": true
+        }
+      }
+    },
+    "cash.out": {
+      "kind": "change",
+      "description": "The owner took cash out of the drawer (for home, a supplier, a bill)",
+      "params": {
+        "amount": {
+          "kind": "money",
+          "description": "rupees taken out",
+          "required": true,
+          "zero": false
+        },
+        "reason": {
+          "kind": "text",
+          "description": "what for, if said",
+          "required": false
+        }
+      }
+    },
+    "cash.cancel": {
+      "kind": "change",
+      "description": "Cancel \"cash taken out\" that was written by mistake",
+      "params": {
+        "amount": {
+          "kind": "money",
+          "description": "the amount that was written, if said",
+          "required": false,
+          "zero": false
+        }
+      }
+    },
+    "day.close": {
+      "kind": "change",
+      "description": "Close the day: the owner counted the cash in the drawer (\"there are 17110 rupees in the drawer\")",
+      "params": {
+        "amount": {
+          "kind": "money",
+          "description": "counted cash in rupees",
+          "required": true,
+          "zero": true
+        }
+      }
+    },
     "bill.add": {
       "kind": "bill",
       "description": "Put items on the open bill: the owner lists items and names NO customer (\"two kilo potatoes, one tea, six eggs\")",
@@ -607,7 +669,8 @@
             "unitPrice": {
               "kind": "money",
               "description": "price per unit in rupees, only if the owner said it",
-              "required": false
+              "required": false,
+              "zero": false
             },
             "unit": {
               "kind": "enum",
@@ -685,7 +748,8 @@
         "amount": {
           "kind": "money",
           "description": "amount handed over in rupees",
-          "required": true
+          "required": true,
+          "zero": false
         }
       }
     },
@@ -741,6 +805,11 @@
           "required": false
         }
       }
+    },
+    "report.collect": {
+      "kind": "query",
+      "description": "From whom to collect money today: promises for today, then the oldest debts",
+      "params": {}
     },
     "report.orders": {
       "kind": "query",
@@ -912,6 +981,10 @@
                 "order.delivered",
                 "orders.close",
                 "orders.open",
+                "cash.opening",
+                "cash.out",
+                "cash.cancel",
+                "day.close",
                 "bill.add",
                 "bill.change",
                 "bill.remove",
@@ -922,6 +995,7 @@
                 "bill.khata",
                 "customer.account",
                 "customer.search",
+                "report.collect",
                 "report.orders",
                 "report.shopping",
                 "product.search",

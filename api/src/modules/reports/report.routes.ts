@@ -14,6 +14,8 @@ reportRouter.get('/best-customers', async (req, res) => {
 reportRouter.get('/inventory', async (_req, res) => { res.json(await r.inventoryReport()); });
 reportRouter.get('/daily-summary', async (req, res) => { res.json(await r.dailySummary(parse(z.object({ date: S.isoDate.optional() }), req.query).date)); });
 
+reportRouter.get('/today', async (_req, res) => { res.json(await r.todayScreen()); });
+
 export const dashboardRouter = Router();
 dashboardRouter.get('/summary', async (_req, res) => {
   const out = await r.dashboardSummary();

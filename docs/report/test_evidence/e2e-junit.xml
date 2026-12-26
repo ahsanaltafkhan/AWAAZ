@@ -1,18 +1,22 @@
-<testsuites id="" name="" tests="4" failures="0" skipped="0" errors="0" time="30.496693999999998">
-<testsuite name="counter.spec.ts" timestamp="2026-12-26T09:52:29.872Z" hostname="" tests="1" failures="0" skipped="0" time="7.405" errors="0">
-<testcase name="counter: cash sale with change, a held bill, and a bill in the khata" classname="counter.spec.ts" time="7.405">
+<testsuites id="" name="" tests="5" failures="0" skipped="0" errors="0" time="45.409146">
+<testsuite name="counter.spec.ts" timestamp="2026-12-26T10:01:07.894Z" hostname="" tests="1" failures="0" skipped="0" time="6.306" errors="0">
+<testcase name="counter: cash sale with change, a held bill, and a bill in the khata" classname="counter.spec.ts" time="6.306">
 </testcase>
 </testsuite>
-<testsuite name="items.spec.ts" timestamp="2026-12-26T09:52:29.872Z" hostname="" tests="1" failures="0" skipped="0" time="4.512" errors="0">
-<testcase name="items: starting list, price, stock, own photo and the wholesaler list" classname="items.spec.ts" time="4.512">
+<testsuite name="items.spec.ts" timestamp="2026-12-26T10:01:07.894Z" hostname="" tests="1" failures="0" skipped="0" time="5.45" errors="0">
+<testcase name="items: starting list, price, stock, own photo and the wholesaler list" classname="items.spec.ts" time="5.45">
 </testcase>
 </testsuite>
-<testsuite name="orders.spec.ts" timestamp="2026-12-26T09:52:29.872Z" hostname="" tests="1" failures="0" skipped="0" time="8.527" errors="0">
-<testcase name="orders: the customer sends one, the owner accepts and delivers it, and the bill is in the khata once" classname="orders.spec.ts" time="8.527">
+<testsuite name="orders.spec.ts" timestamp="2026-12-26T10:01:07.894Z" hostname="" tests="1" failures="0" skipped="0" time="7.034" errors="0">
+<testcase name="orders: the customer sends one, the owner accepts and delivers it, and the bill is in the khata once" classname="orders.spec.ts" time="7.034">
 </testcase>
 </testsuite>
-<testsuite name="owner-voice-invoice.spec.ts" timestamp="2026-12-26T09:52:29.872Z" hostname="" tests="1" failures="0" skipped="0" time="8.665" errors="0">
-<testcase name="owner sends a bill by voice; the customer sees it live and replies" classname="owner-voice-invoice.spec.ts" time="8.665">
+<testsuite name="owner-voice-invoice.spec.ts" timestamp="2026-12-26T10:01:07.894Z" hostname="" tests="1" failures="0" skipped="0" time="9.756" errors="0">
+<testcase name="owner sends a bill by voice; the customer sees it live and replies" classname="owner-voice-invoice.spec.ts" time="9.756">
+</testcase>
+</testsuite>
+<testsuite name="story.spec.ts" timestamp="2026-12-26T10:01:07.894Z" hostname="" tests="1" failures="0" skipped="0" time="15.265" errors="0">
+<testcase name="one day in the shop" classname="story.spec.ts" time="15.265">
 </testcase>
 </testsuite>
 </testsuites>

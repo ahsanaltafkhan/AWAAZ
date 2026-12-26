@@ -97,14 +97,16 @@ const Round = ({ got, children }: { got?: boolean; children: React.ReactNode }) 
 const Choices = ({ label, children }: { label: string; children: React.ReactNode }) => <div role="group" aria-label={label} className="flex flex-wrap items-center gap-2"><span className="text-sm text-ink-2">{label}</span>{children}</div>;
 
 /** Asks for an amount with big digits. `all` puts the whole amount with one press. */
-export function Amount({ L, title, all, onDone }: { L: Lang; title: Word; all?: number; onDone: (amount: number) => void }) {
-  const [amount, setAmount] = useState('');
+export function Amount({ L, title, all, zero, note, onDone }: { L: Lang; title: Word; all?: number; zero?: boolean; note?: Word; onDone: (amount: number, note: string) => void }) {
+  const [amount, setAmount] = useState(''), [why, setWhy] = useState('');
+  const ready = zero ? amount !== '' : Number(amount) > 0;
   return (
-    <form dir="rtl" className="flex flex-col gap-3 p-2" onSubmit={(e) => { e.preventDefault(); if (Number(amount)) onDone(Number(amount)); }}>
+    <form dir="rtl" className="flex flex-col gap-3 p-2" onSubmit={(e) => { e.preventDefault(); if (ready) onDone(Number(amount), why.trim()); }}>
       <h2 className="text-xl font-semibold">{t(L, title)}</h2>
       <input value={amount} onChange={(e) => setAmount(e.target.value.replace(/\D/g, '').slice(0, 9))} autoFocus inputMode="numeric" dir="ltr" aria-label={t(L, 'amount')} className="num h-19 w-full rounded-row bg-soft text-center text-[40px] font-semibold" />
+      {note && <input value={why} onChange={(e) => setWhy(e.target.value)} maxLength={80} dir="auto" aria-label={t(L, note)} placeholder={t(L, note)} className={field} />}
       <div className="flex gap-2.5">
-        <Button type="submit" size={52} className="flex-1" disabled={!Number(amount)}>{t(L, 'next')}</Button>
+        <Button type="submit" size={52} className="flex-1" disabled={!ready}>{t(L, 'next')}</Button>
         {!!all && <Button size={52} look="soft" onClick={() => setAmount(String(all))}>{t(L, 'exact')} {num(all)}</Button>}
       </div>
     </form>

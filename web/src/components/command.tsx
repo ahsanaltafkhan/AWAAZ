@@ -37,7 +37,8 @@ function actionRows(a: any, L: Lang): Row[] {
   add('item', a.product?.name, p.productName ? 'productName' : 'name');
   if (a.order && a.items) { add('payment', t(L, a.order.pay === 'khata' ? 'toKhata' : 'cash')); add('delivery', a.order.deliver === 'home' ? a.order.address : t(L, 'pickup')); }
   if (p.qty != null) add('qty', <><span className="num">{num(p.qty)}</span> {unit(a.product?.unit)}</>, 'qty');
-  if (a.type === 'payment.record' || a.type === 'invoice.discount' || a.type === 'khata.opening') add('amount', <span className="num">{num(p.amount)} Rs</span>, 'amount');
+  if (a.type === 'payment.record' || a.type === 'invoice.discount' || a.type === 'khata.opening' || a.type.startsWith('cash.') && p.amount != null || a.type === 'day.close') add('amount', <span className="num">{num(p.amount)} Rs</span>, 'amount');
+  if (a.drawer) { add('shouldBe', <span className="num">{num(a.drawer.expected)} Rs</span>); add(drawerWord(a.drawer.difference), <span className="num">{num(Math.abs(a.drawer.difference))} Rs</span>); }
   add('promiseDay', p.promiseDate && dayName(p.promiseDate, L), 'promiseDate');
   add('address', p.address, 'address');
   add('name', p.familyName, 'familyName');
@@ -50,6 +51,7 @@ function actionRows(a: any, L: Lang): Row[] {
   add('message', p.text, 'text');
   return rows;
 }
+export const drawerWord = (difference: number): Word => (difference < 0 ? 'tooFew' : difference > 0 ? 'tooMuch' : 'allThere');
 const amountOf = (a: any): number | null => a.total ?? a.params?.amount ?? null;
 const askOf = (a: any, L: Lang) => actionAsk(a.type, L, { customer: a.customer?.name });
 
@@ -62,7 +64,7 @@ export function spoken(c: Command, L: Lang): string | null {
     for (const a of c.actions!.filter((x) => x.kind === 'change')) {
       const items = (a.items ?? []).filter((it: any) => !it.finished).map((it: any) => `${num(it.qty)} ${unit(it.unit)} ${it.name}`);
       const amount = amountOf(a);
-      parts.push([...items, amount != null && `${num(amount)} ${t(L, 'rupees')}`, a.product?.name, !a.items && !a.product && !amount && a.params.text].filter(Boolean).join('، '), askOf(a, L));
+      parts.push([...items, amount != null && `${num(amount)} ${t(L, 'rupees')}`, a.drawer && `${t(L, drawerWord(a.drawer.difference))}${a.drawer.difference ? ` ${num(Math.abs(a.drawer.difference))} ${t(L, 'rupees')}` : ''}`, a.product?.name, !a.items && !a.product && !amount && a.params.text].filter(Boolean).join('، '), askOf(a, L));
     }
     parts.push(...c.notes.map((n) => say(L, n)));
   } else if (c.status === 'answered') {
@@ -239,6 +241,7 @@ function answerRows(type: string, d: any, L: Lang): [string, React.ReactNode][] 
     case 'report.daily_sales': return [[t(L, 'salesToday'), money(d.salesTotal)], [t(L, 'bills'), money(d.invoiceCount)], [t(L, 'received'), money(d.paymentsReceived)]];
     case 'report.daily_summary': return [[t(L, 'salesToday'), money(d.salesTotal)], [t(L, 'received'), money(d.paymentsReceived)], [t(L, 'dues'), money(d.pendingDuesTotal)], [t(L, 'newCustomers'), money(d.newCustomers)], [t(L, 'lowStock'), d.lowStockItems.join('، ') || money(0)]];
     case 'report.inventory': return d.items.map((p: any) => [p.name, <>{money(p.stockQty)} {unit(p.unit)}</>]);
+    case 'report.collect': return list.map((c) => [c.name, money(c.due)]);
     case 'report.orders': return list.map((o) => [o.customerName, <>{money(o.total)} · {t(L, orderSays(o.status))}</>]);
     case 'report.shopping': return list.map((x) => [x.name, <>{money(x.qty)} {unit(x.unit)}</>]);
     case 'product.search': return list.map((p) => [p.name, <>{money(p.stockQty)} {unit(p.unit)}</>]);

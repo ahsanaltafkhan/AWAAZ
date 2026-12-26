@@ -13,14 +13,14 @@ import { PAYMENT_METHODS } from '../payments/payment.module';
 import { KEYWORDS } from './keywords';
 
 type Field =
-  | { kind: 'text' | 'message' | 'phone' | 'money' | 'qty' | 'date'; required?: boolean; description: string }
+  | { kind: 'text' | 'message' | 'phone' | 'money' | 'qty' | 'date'; required?: boolean; zero?: boolean; description: string }   // zero: "nothing in the drawer" is an answer
   | { kind: 'enum'; values: readonly string[]; required?: boolean; description: string }
   | { kind: 'items'; item: Record<string, Field>; required?: boolean; description: string };
 
 const f = {
   text: (description: string, required = false): Field => ({ kind: 'text', description, required }),
   phone: (description = 'mobile number, digits only', required = false): Field => ({ kind: 'phone', description, required }),
-  money: (description: string, required = false): Field => ({ kind: 'money', description, required }),
+  money: (description: string, required = false, zero = false): Field => ({ kind: 'money', description, required, zero }),
   qty: (description = 'quantity', required = false): Field => ({ kind: 'qty', description, required }),
   date: (description = '"today", "yesterday" or YYYY-MM-DD'): Field => ({ kind: 'date', description }),
   enumOf: (values: readonly string[], description: string, required = false): Field => ({ kind: 'enum', values, description, required }),
@@ -68,6 +68,11 @@ export const CATALOGUE = {
   'order.delivered': { kind: 'change', description: "A customer got their order", params: { customerName: f.text('customer name', true) } },
   'orders.close': { kind: 'change', description: 'Take no online orders for now', params: {} },
   'orders.open': { kind: 'change', description: 'Take online orders again', params: {} },
+  // ---- the cash drawer and the end of the day
+  'cash.opening': { kind: 'change', description: 'How much cash was in the drawer when the shop opened today', params: { amount: f.money('cash at opening in rupees', true, true) } },
+  'cash.out': { kind: 'change', description: 'The owner took cash out of the drawer (for home, a supplier, a bill)', params: { amount: f.money('rupees taken out', true), reason: f.text('what for, if said') } },
+  'cash.cancel': { kind: 'change', description: 'Cancel "cash taken out" that was written by mistake', params: { amount: f.money('the amount that was written, if said') } },
+  'day.close': { kind: 'change', description: 'Close the day: the owner counted the cash in the drawer ("there are 17110 rupees in the drawer")', params: { amount: f.money('counted cash in rupees', true, true) } },
   // ---- the bill open on the sale screen
   'bill.add': { kind: 'bill', description: 'Put items on the open bill: the owner lists items and names NO customer ("two kilo potatoes, one tea, six eggs")', params: { items: f.items(billItem, 'items to add') } },
   'bill.change': { kind: 'bill', description: 'Change the quantity of an item already on the open bill', params: { productName: f.text('product name', true), qty: f.qty('new quantity', true), unit: billItem.unit } },
@@ -80,6 +85,7 @@ export const CATALOGUE = {
   // ---- questions (read-only: answered from MongoDB straight away, no confirmation)
   'customer.account': { kind: 'query', description: 'The account of one customer: what they owe, took and paid', params: { customerName: f.text('customer name', true) } },
   'customer.search': { kind: 'query', description: 'Find customers', params: { query: f.text('name to look for') } },
+  'report.collect': { kind: 'query', description: 'From whom to collect money today: promises for today, then the oldest debts', params: {} },
   'report.orders': { kind: 'query', description: 'Which orders came from customers', params: {} },
   'report.shopping': { kind: 'query', description: 'What should be bought from the wholesaler', params: {} },
   'product.search': { kind: 'query', description: 'Find products / check stock of a product', params: { query: f.text('product name') } },
@@ -186,7 +192,7 @@ function checkParams(defs: Record<string, Field>, raw: Record<string, unknown>, 
       params[key] = items;
       continue;
     }
-    const validator = fd.kind === 'enum' ? z.enum(fd.values as [string, ...string[]]) : fieldValidators[fd.kind];
+    const validator = fd.kind === 'enum' ? z.enum(fd.values as [string, ...string[]]) : fd.kind === 'money' && fd.zero ? S.moneyOrZero : fieldValidators[fd.kind];
     const r = validator.safeParse(typeof v === 'string' ? v.trim() : v);
     if (r.success) params[key] = r.data; else out.invalid.push(path);
   }

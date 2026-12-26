@@ -223,3 +223,12 @@ Newest entries at the bottom. Each entry: date, phase, what was done, decisions,
 * The basket by voice only fills the basket. Nothing is sent before the customer presses the button.
 * Left out of the pictures: the name of the delivery person and "about 10 minutes". The app does not know either.
 * Login still accepts any number with a correct code, as before. A number no shop has saved sees only a message to ask the shopkeeper.
+
+## Phase 7: the end of the day
+
+* `modules/cash` keeps the opening cash, cash taken out, and one closing per day (a unique index on shop and date).
+* Expected cash is worked out from the bills, payments and cancellations of that Pakistan day. A cancelled sale counts as cash in when it was sold and as cash out when it was cancelled, so an old day never changes.
+* The next day opens with what was counted, plus what moved after the closing. The owner can say another amount.
+* Undo writes the cancelling entries of Phase 4. Cash taken out has its own cancelling entry.
+* "Cash" is money paid at the counter. A sale on khata that is paid later the same day stays "khata", and the payment goes to the drawer.
+* `web/e2e/story.spec.ts` is the whole day in one browser test, with the amounts checked after every step.

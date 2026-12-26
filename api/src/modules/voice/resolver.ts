@@ -19,6 +19,7 @@ import { Invoice } from '../invoices/invoice.model';
 import { findOpenBill } from '../bills/bill.module';
 import { CHANGEABLE, OPEN, Order, nextSteps, type OrderStatus } from '../orders/order.model';
 import { orderLineTotal, orderTotal } from '../orders/order.service';
+import { drawer, lastCashOut } from '../cash/cash.module';
 import { inUnitOf } from './units';
 import { commonItemFor } from '../products/commonItems';
 import { nameSound, normalizeName } from '../../platform/text';
@@ -37,6 +38,7 @@ export interface ResolvedAction {
   lineId?: string;                               // the line of the open bill this action changes
   invoice?: { id: string; number: string; balance: number };
   entry?: { id: string };                        // the bill, payment, request or order this action is about
+  drawer?: { expected: number; difference: number };
   order?: { deliver: string; pay: string; address: string | null; to?: OrderStatus };
 }
 export interface ChoiceOption { id: string; label: string; detail?: string }
@@ -342,6 +344,19 @@ export async function resolve(validated: ValidatedAction[], overrides: Overrides
             line.finished = a.type === 'order.finished';
             if (!line.finished) line.qty = p.qty;
           }
+          break;
+        }
+        case 'cash.opening': case 'day.close': {
+          const d = await drawer();
+          if (d.counted !== null) throw new Stop({ state: 'reject', message: { code: 'DAY_CLOSED', text: "Today's account is already closed." } });
+          if (a.type === 'day.close') r.drawer = { expected: d.expected, difference: p.amount - d.expected };
+          break;
+        }
+        case 'cash.cancel': {
+          const entry = ov('entry'), found = await lastCashOut(entry ? { _id: entry } : p.amount ? { amount: p.amount } : {});
+          if (!found) throw new Stop({ state: 'reject', message: { code: 'NOTHING_TO_CANCEL', text: 'There is no such entry to cancel.' } });
+          r.entry = { id: String(found._id) };
+          r.total = found.amount;
           break;
         }
         case 'customer.account':

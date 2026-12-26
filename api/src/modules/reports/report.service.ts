@@ -6,6 +6,8 @@ import { Product } from '../products/product.model';
 import { Customer } from '../customers/customer.model';
 import { dayRange, pktDate, periodStart } from '../../platform/time';
 import { cached, cacheKeysForTenant } from './dashboardCache';
+import { CashEntry, drawer } from '../cash/cash.module';
+import { dues } from '../khata/credit';
 
 const sumIn = async (model: typeof Invoice | typeof Payment, field: string, dateField: string, start: Date, end: Date, match: object) => {
   const [r] = await (model as typeof Invoice).aggregate([
@@ -71,6 +73,49 @@ export async function dailySummary(date = pktDate()) {
     lowStockCount: inv.lowStockCount, lowStockItems: inv.items.filter((i) => i.lowStock).map((i) => i.name),
     newCustomers,
   };
+}
+
+/** Who to ask for money today: a promise for today or already passed comes first, then the oldest debt. */
+export async function toCollect(limit = 20) {
+  const owed = new Map([...await dues()].filter(([, due]) => due > 0));
+  const [customers, oldest] = await Promise.all([
+    Customer.find({ _id: { $in: [...owed.keys()] } }, { name: 1, promiseDate: 1 }).lean(),
+    Invoice.aggregate([{ $match: { balance: { $gt: 0 } } }, { $group: { _id: '$customerId', since: { $min: '$date' } } }]),
+  ]);
+  const since = new Map(oldest.map((o) => [String(o._id), o.since as Date])), today = pktDate();
+  const days = (d: string) => Math.round((Date.parse(today) - Date.parse(d)) / 86_400_000);
+  return customers.map((c) => ({
+    customerId: String(c._id), name: c.name, due: owed.get(String(c._id))!, promiseDate: c.promiseDate ?? null,
+    promised: !!c.promiseDate && c.promiseDate <= today, days: days(pktDate(since.get(String(c._id)))),
+  })).sort((a, b) => Number(b.promised) - Number(a.promised) || (a.promised ? a.promiseDate!.localeCompare(b.promiseDate!) : b.days - a.days)).slice(0, limit);
+}
+
+/** Everything on the "today" screen. */
+export async function todayScreen() {
+  const date = pktDate(), { start, end } = dayRange(date), between = { $gte: start, $lt: end };
+  const weekAgo = new Date(start.getTime() - 6 * 86_400_000);
+  const [byDay, collect, cash, bills, payments, entries] = await Promise.all([
+    Invoice.aggregate([
+      { $match: { date: { $gte: weekAgo, $lt: end }, ...SALES } },
+      { $group: { _id: { $dateToString: { date: '$date', format: '%Y-%m-%d', timezone: 'Asia/Karachi' } }, total: { $sum: '$total' }, cash: { $sum: '$cashPaid' }, count: { $sum: 1 } } },
+    ]),
+    toCollect(), drawer(date),
+    Invoice.find({ createdAt: between }).sort({ createdAt: -1 }).limit(30).lean(),
+    Payment.find({ createdAt: between }).sort({ createdAt: -1 }).limit(30).lean(),
+    CashEntry.find({ createdAt: between, kind: { $ne: 'opening' } }).sort({ createdAt: -1 }).limit(60).lean(),
+  ]);
+  const at = (d: object) => (d as { createdAt: Date }).createdAt;
+  const back = new Set(entries.map((e) => String(e.refId)));
+  const week = Array.from({ length: 7 }, (_, i) => {
+    const day = pktDate(new Date(weekAgo.getTime() + i * 86_400_000)), d = byDay.find((x) => x._id === day);
+    return { date: day, total: d?.total ?? 0, cash: d?.cash ?? 0, khata: (d?.total ?? 0) - (d?.cash ?? 0), bills: d?.count ?? 0 };
+  });
+  const written = [
+    ...bills.map((b) => ({ id: String(b._id), kind: b.opening ? 'opening' : b.cashPaid >= b.total ? 'cash' : 'bill', name: b.customerName ?? '', amount: b.total, at: at(b), cancelled: b.status === 'cancelled' })),
+    ...payments.map((p) => ({ id: String(p._id), kind: 'payment', name: p.customerName, amount: p.amount, at: at(p), cancelled: !!p.cancelledAt })),
+    ...entries.filter((e) => e.kind === 'out').map((e) => ({ id: String(e._id), kind: 'out', name: e.reason ?? '', amount: e.amount, at: at(e), cancelled: back.has(String(e._id)) })),
+  ].sort((a, b) => b.at.getTime() - a.at.getTime()).slice(0, 30);
+  return { today: week[6], yesterday: week[5], week, collect, written, drawer: cash };
 }
 
 /**
